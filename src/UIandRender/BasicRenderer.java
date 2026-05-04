@@ -47,43 +47,70 @@ public class BasicRenderer extends JPanel implements IRenderer {
     }
 
     private void showPauseMenu() {
-        // LƯU Ý: Ở đây bạn cần gọi hàm dừng Game Loop (Engine) lại!
-        // ví dụ: engine.setPaused(true);
-    	if (onPause != null) onPause.run();
-        // Tạo một hộp thoại đè lên Frame chính. Mode APPLICATION_MODAL giúp khóa màn hình game lại
+        if (onPause != null) onPause.run();
+
         Window parentWindow = SwingUtilities.getWindowAncestor(this);
         JDialog pauseDialog = new JDialog(parentWindow, "Options", Dialog.ModalityType.APPLICATION_MODAL);
-        pauseDialog.setSize(300, 150);
-        pauseDialog.setLayout(new FlowLayout(FlowLayout.CENTER, 20, 30));
-        pauseDialog.setLocationRelativeTo(this); // Hiển thị ở chính giữa màn hình game
+        pauseDialog.setUndecorated(true); 
+        pauseDialog.setSize(300, 250); // Cho bảng cao lên một chút
+        pauseDialog.setLocationRelativeTo(this);
 
-        // Tạo 2 nút
+        // 1. TẠO TẤM NỀN CHÍNH (Đen nhạt, có viền trắng)
+        JPanel backgroundPanel = new JPanel();
+        backgroundPanel.setBackground(new Color(40, 44, 52)); // Màu xám đen hiện đại
+        backgroundPanel.setBorder(BorderFactory.createLineBorder(new Color(200, 200, 200), 2)); // Viền trắng
+        backgroundPanel.setLayout(new GridBagLayout()); // Căn giữa hoàn hảo
+
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.insets = new Insets(10, 20, 10, 20); // Khoảng cách giữa các phần tử
+        gbc.gridx = 0;
+        gbc.fill = GridBagConstraints.HORIZONTAL;
+
+        // 2. THÊM TIÊU ĐỀ
+        JLabel titleLabel = new JLabel("GAME PAUSED", SwingConstants.CENTER);
+        titleLabel.setFont(new Font("Arial", Font.BOLD, 24));
+        titleLabel.setForeground(Color.WHITE); // Chữ trắng
+        gbc.gridy = 0;
+        backgroundPanel.add(titleLabel, gbc);
+
+        // 3. TẠO VÀ TRANG TRÍ NÚT CONTINUE
         continueButton = new JButton("Continue");
-        returnButton = new JButton("Return to Menu");
+        styleButton(continueButton, new Color(76, 175, 80)); // Nút màu xanh lá
+        gbc.gridy = 1;
+        backgroundPanel.add(continueButton, gbc);
 
-        // Sự kiện nút Continue
+        // 4. TẠO VÀ TRANG TRÍ NÚT RETURN
+        returnButton = new JButton("Return to Menu");
+        styleButton(returnButton, new Color(244, 67, 54)); // Nút màu đỏ
+        gbc.gridy = 2;
+        backgroundPanel.add(returnButton, gbc);
+
+        // Sự kiện nút
         continueButton.addActionListener(e -> {
-            pauseDialog.dispose(); // Tắt bảng
-            // LƯU Ý: Gọi hàm tiếp tục Game Loop ở đây!
-            // ví dụ: engine.setPaused(false);
+            pauseDialog.dispose();
             if (onResume != null) onResume.run();
         });
-        
-        // --- SỬA LẠI SỰ KIỆN NÚT RETURN Ở ĐÂY ---
+
         returnButton.addActionListener(e -> {
-            pauseDialog.dispose(); // Tắt bảng Pause đi trước
-            
-            // Lôi lời dặn của file main ra chạy (đổi màn hình)
-            if (onReturnToMenu != null) {
-                onReturnToMenu.run(); 
-            }
+            pauseDialog.dispose();
+            if (onReturnToMenu != null) onReturnToMenu.run();
         });
 
-        pauseDialog.add(continueButton);
-        pauseDialog.add(returnButton);
-        
-        // Hiện bảng lên
-        pauseDialog.setVisible(true); 
+        // Gắn tấm nền vào hộp thoại và hiển thị
+        pauseDialog.setContentPane(backgroundPanel);
+        pauseDialog.setVisible(true);
+    }
+
+    // =======================================================
+    // HÀM PHỤ ĐỂ "ĐỘ" LẠI GIAO DIỆN NÚT BẤM
+    // (Bạn viết hàm này ra ngoài, nằm ngang hàng với hàm showPauseMenu nhé)
+    private void styleButton(JButton btn, Color bgColor) {
+        btn.setFont(new Font("Arial", Font.BOLD, 14));
+        btn.setBackground(bgColor);
+        btn.setForeground(Color.WHITE);
+        btn.setFocusPainted(false); // Bỏ cái viền chấm chấm xấu xí khi click
+        btn.setBorder(BorderFactory.createEmptyBorder(10, 15, 10, 15)); // Bơm cho nút to ra
+        btn.setCursor(new Cursor(Cursor.HAND_CURSOR)); // Trỏ chuột biến thành bàn tay
     }
 
     @Override
@@ -130,17 +157,17 @@ public class BasicRenderer extends JPanel implements IRenderer {
 
                 // Tính Đa hình (Polymorphism) phát huy tác dụng ở đây:
                 if (e instanceof Herbivore) {
-                    g.setColor(Color.WHITE); 
+                    g.setColor(e.getColor()); 
                     // THAY x, y BẰNG drawX, drawY
                     g.fillOval(drawX, drawY, size, size); // Động vật ăn cỏ: Hình TRÒN màu Trắng
                     
                 } else if (e instanceof Carnivore) {
-                    g.setColor(Color.RED); 
+                    g.setColor(e.getColor()); 
                     // THAY x, y BẰNG drawX, drawY
                     g.fillRect(drawX, drawY, size, size); // Ăn thịt (Sói/Hổ): Hình VUÔNG màu Đỏ
                     
                 } else if (e instanceof Plant) {
-                    g.setColor(Color.YELLOW); 
+                    g.setColor(e.getColor()); 
                     // THAY x, y BẰNG drawX, drawY
                     g.fillOval(drawX, drawY, size, size); // Thực vật: Hình TRÒN NHỎ màu Vàng
                 }
