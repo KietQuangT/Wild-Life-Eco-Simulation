@@ -1,6 +1,4 @@
 package Entity;
-import java.awt.Color;
-
 import Environment.Environment;
 import SurvivalStrategy.PassiveStrategy;
 public class Rabbit extends Herbivore {
@@ -13,7 +11,6 @@ public class Rabbit extends Herbivore {
 		this.thirst=5;
 		this.hunger=5;
 		this.size=15;
-		this.color=Color.WHITE;
 		this.setCurrentStrategy(new PassiveStrategy());
 	}
 
