@@ -16,7 +16,7 @@ public class SimulationEngine {
         this.isPaused = paused;
     }
 
-    public SimulationEngine(IRenderer currentRenderer, double forestRatio, double lakeRatio, int numRabbits, int numWolves, int numTrees) {
+    public SimulationEngine(IRenderer currentRenderer, double forestRatio, double lakeRatio, int numRabbits, int numWolves, int numTrees,int numGlass) {
         // Khởi tạo Map
         env = new Map(1500, 800, forestRatio / 100, lakeRatio / 100);
         this.renderer = currentRenderer;
@@ -25,6 +25,7 @@ public class SimulationEngine {
         spawnRandom(numRabbits, (x, y) -> new Rabbit(x, y, env), true);
         spawnRandom(numWolves, (x, y) -> new Wolf(x, y, env), true);
         spawnRandom(numTrees, (x, y) -> new Tree(x, y, env), true);
+        spawnRandom(numGlass,(x,y)->new Glass(x,y,env),true);
     }
 
     public void gameLoop() {

@@ -59,7 +59,7 @@ public abstract class Animal extends Entity{
 	        }
 	        
 	        // 2. Thực vật (Cỏ non) thì ai giẫm lên cũng được, không phải bức tường
-	        if (other instanceof Plant) {
+	        if (other instanceof Glass) {
 	            continue;
 	        }
 
