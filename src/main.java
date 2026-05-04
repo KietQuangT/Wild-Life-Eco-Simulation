@@ -59,9 +59,9 @@ public class main {
                 int rabbits = setupScreen.getRabbitCount();
                 int wolves = setupScreen.getWolfCount();
                 int trees = setupScreen.getTreeCount();
-                int glass=setupScreen.getGlassCount();
+
                 // Truyền thông số đó vào hàm startGame
-                startGame(forestRatio, lakeRatio, rabbits, wolves, trees,glass);
+                startGame(forestRatio, lakeRatio, rabbits, wolves, trees);
             }
         });
         setupScreen.getReturnButton().addActionListener(new ActionListener(){
@@ -98,7 +98,7 @@ public class main {
         );
     }
 
-    private void startGame(double forest, double lake, int rabbits, int wolves, int trees,int glass) {
+    private void startGame(double forest, double lake, int rabbits, int wolves, int trees) {
     	if (engine != null) {
             engine.stopEngine();
             engine = null; // Dọn rác
@@ -109,7 +109,7 @@ public class main {
             @Override
             public void run() {
                 // TẠI ĐÂY: Bạn truyền các thông số vào SimulationEngine của bạn
-            	engine = new SimulationEngine(gameScreen, forest, lake, rabbits, wolves, trees,glass);
+            	engine = new SimulationEngine(gameScreen, forest, lake, rabbits, wolves, trees);
                 engine.gameLoop();
             }
         }).start(); 
