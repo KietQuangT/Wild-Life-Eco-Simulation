@@ -1,4 +1,6 @@
 package Entity;
+import java.awt.Color;
+
 import Environment.Environment;
 
 public abstract class Entity {
@@ -7,6 +9,11 @@ public abstract class Entity {
 	protected boolean isAlive;
 	protected int size;
 	protected Environment env;
+	protected Color color;
+	public Color getColor() {
+		return color;
+	}
+
 	public int getSize() {
 		return size;
 	}
