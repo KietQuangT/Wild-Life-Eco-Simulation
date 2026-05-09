@@ -11,7 +11,10 @@ public class SimulationEngine {
     private IRenderer renderer;
     private boolean isRunning = true;
     private boolean isPaused = false;
-
+    private int glassSpawnTimer = 0;
+    private int numGlass;
+    // Khởi tạo delay lần đầu tiên random từ 5s - 8s (5000ms - 8000ms)
+    private int nextGlassSpawnDelay = 5000 + (int)(Math.random() * 3000);
     public void setPaused(boolean paused) {
         this.isPaused = paused;
     }
@@ -20,7 +23,7 @@ public class SimulationEngine {
         // Khởi tạo Map
         env = new Map(1500, 800, forestRatio / 100, lakeRatio / 100);
         this.renderer = currentRenderer;
-        
+        this.numGlass=numGlass;
         // Sinh sản ngẫu nhiên với thuật toán an toàn
         spawnRandom(numRabbits, (x, y) -> new Rabbit(x, y, env), true);
         spawnRandom(numWolves, (x, y) -> new Wolf(x, y, env), true);
@@ -32,15 +35,41 @@ public class SimulationEngine {
         while (isRunning) {
             
             // 1. CHỈ CẬP NHẬT LOGIC KHI KHÔNG BỊ TẠM DỪNG
-            if (!isPaused) {
-                // Mẹo: Dùng vòng lặp chạy ngược từ cuối lên. 
-                // Như vậy khi có con vật nào chết và bị xóa khỏi List, game sẽ không bị văng lỗi.
+        	if (!isPaused) {
                 List<Entity> list = env.getEntities();
+                
+                // Cập nhật trạng thái từng thực thể
                 for (int i = list.size() - 1; i >= 0; i--) {
                     list.get(i).update(env);
                 }
-            }
 
+                // ==========================================
+                // ĐÂY LÀ DÒNG CODE QUAN TRỌNG NHẤT CẦN THÊM VÀO! 👇
+                // Dọn dẹp tất cả các Entity đã chết (Cỏ bị ăn, thú bị cắn) khỏi Map
+                // ==========================================
+                list.removeIf(e -> !e.isAlive());
+
+                // ==========================================
+                // LOGIC CỎ MỌC TỪ TỪ (RANDOM 5 - 8 GIÂY)
+                // ==========================================
+                int currentGlassCount = 0;
+                // Bây giờ trong list chỉ còn toàn những cây cỏ ĐANG SỐNG
+                for (Entity e : list) { 
+                    if (e instanceof Glass) {
+                        currentGlassCount++;
+                    }
+                }
+
+                if (currentGlassCount < numGlass) {
+                    glassSpawnTimer += 30; // Cộng dồn 30ms mỗi frame
+
+                    if (glassSpawnTimer >= nextGlassSpawnDelay) {
+                        spawnRandom(1, (x, y) -> new Glass(x, y, env), true);
+                        glassSpawnTimer = 0;
+                        nextGlassSpawnDelay = 5000 + (int)(Math.random() * 3000); 
+                    }
+                }
+            }
             // 2. LUÔN LUÔN VẼ (Dù game có đang Pause thì vẫn phải vẽ)
             renderer.drawMap(env);
             renderer.drawEntities(env.getEntities());

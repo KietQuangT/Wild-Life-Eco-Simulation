@@ -14,20 +14,38 @@ public abstract class Carnivore extends Animal{
 		this.vision=120;
 	}
 	@Override
-	public boolean eat(Entity food) {
-		// Sói chỉ ăn Thỏ (hoặc Động vật ăn cỏ) và con mồi phải còn sống
-		if (food instanceof Herbivore && food.isAlive()) {
-			
-			// Kiểm tra xem đã đuổi kịp chưa?
-			if (this.isCloseEnoughToEat(food)) {
-				this.hunger += 30; // Sói ăn xong no thêm 30 chỉ số
-				food.setAlive(false); // Con Thỏ bị cắn -> Chết (Biến mất khỏi Map)
-				System.out.println("Sói đã ăn thịt 1 con Thỏ!");
-				return true; // Báo cáo ăn thành công
-			}
-		}
-		return false; // Không ăn được (Sai thức ăn hoặc ở quá xa)
-	}
+    public boolean eat(Entity food) {
+        if (this.canEat(food) && food.isAlive() && this.isCloseEnoughToEat(food)) {
+            this.targetFood = food;
+            this.timeEat = 5000 + (int)(Math.random() * 1000); 
+            this.eatingTimer = this.timeEat; 
+            
+            // ==========================================
+            // TÓM CỔ CON THỎ LẠI KHÔNG CHO NÓ CHẠY!
+            // ==========================================
+            if (food instanceof Animal) {
+                ((Animal) food).setGrabbed(true);
+            }
+            
+            return true;
+        }
+        return false;
+    }
+	@Override
+    public void finishEating() {
+        // Kiểm tra lại lần cuối xem con mồi còn sống và còn ở gần không
+        if (targetFood != null && targetFood.isAlive() && this.isCloseEnoughToEat(targetFood)) {
+            
+            // THỰC SỰ NUỐT MỒI
+            this.hunger += 50; 
+            targetFood.setAlive(false); // Lúc này Thỏ mới chính thức "bay màu" khỏi bản đồ
+            
+            System.out.println("Sói đã ăn thịt Thỏ thành công!");
+        }
+        
+        // Ăn xong thì quên con mồi đó đi để săn con khác
+        this.targetFood = null; 
+    }
 	public void updateStrategy(Environment env) {
 		// 1. Chỉ Sói (Carnivore) mới có chế độ đi săn
 		if (this instanceof Carnivore) {
@@ -61,6 +79,10 @@ public abstract class Carnivore extends Animal{
 				}
 			}
 		}
+	}
+	@Override
+	public boolean canEat(Entity food) {
+	    return food instanceof Herbivore;
 	}
 
 }

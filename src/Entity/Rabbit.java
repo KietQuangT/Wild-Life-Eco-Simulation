@@ -16,6 +16,6 @@ public class Rabbit extends Herbivore {
 		this.color=Color.WHITE;
 		this.setCurrentStrategy(new PassiveStrategy());
 	}
-
+	
 	
 }

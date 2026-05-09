@@ -7,9 +7,6 @@ import Vector2D.Vector2D;
 
 public class HunterStrategy implements SurvivalStrategy {
     private Vector2D currentDirection = new Vector2D(0, 0);
-    
-    // THÊM BIẾN NÀY: Đồng hồ đếm ngược số frame cần để lách qua chỗ kẹt
-    private int escapeFrames = 0; 
 
     @Override
     public void executeAction(Animal animal, Environment env) {
@@ -20,7 +17,7 @@ public class HunterStrategy implements SurvivalStrategy {
         // ... (Đoạn code vòng lặp for tìm target bạn giữ nguyên nhé) ...
         if (entitiesInRadius != null) {
             for (Entity entity : entitiesInRadius) {
-                if (entity == animal || !entity.isAlive() || !(entity instanceof Herbivore)) continue; 
+                if (entity == animal || !entity.isAlive() || !animal.canEat(entity)) continue; 
                 double distance = Math.sqrt(Math.pow(entity.getX() - animal.getX(), 2) + Math.pow(entity.getY() - animal.getY(), 2));
                 if (distance < minDistance) {
                     minDistance = distance;
@@ -28,49 +25,48 @@ public class HunterStrategy implements SurvivalStrategy {
                 }
             }
         }
+        Vector2D chaseForce = new Vector2D(0, 0);
+        Vector2D myPos = new Vector2D(animal.getX(), animal.getY());
 
-        // ==========================================
-        // QUYẾT ĐỊNH HƯỚNG ĐI 
-        // ==========================================
-        if (escapeFrames > 0) {
-            // ĐANG BẬN LÁCH QUA NHAU -> Trừ thời gian và KHÔNG THÈM NHÌN TARGET NỮA
-            escapeFrames--;
-        } 
-        else if (target != null) {
-            // NẾU HẾT KẸT RỒI -> Đuổi theo target bình thường
+        if (target != null) {
             if (animal.eat(target)) {
-                // Ăn xong thì đi dạo
                 double angle = Math.random() * 2 * Math.PI;
                 currentDirection = new Vector2D(Math.cos(angle), Math.sin(angle));
+                chaseForce = currentDirection;
             } else {
-                double dirX = target.getX() - animal.getX();
-                double dirY = target.getY() - animal.getY();
-                Vector2D newDir = new Vector2D(dirX, dirY);
-                if (newDir.length() > 0) {
-                    currentDirection = newDir.normalize(); 
-                }
+                Vector2D targetPos = new Vector2D(target.getX(), target.getY());
+                
+                // Hướng về con mồi = (Mồi - Mình). Chuẩn hóa rồi Nhân đôi lực!
+                chaseForce = targetPos.subtract(myPos).normalize().multiply(2.0);
             }
         } 
         else {
-            // Không thấy mồi -> Đi thẳng
-            if (currentDirection.x == 0 && currentDirection.y == 0) {
+            if (currentDirection.length() == 0) {
                 double angle = Math.random() * 2 * Math.PI;
                 currentDirection = new Vector2D(Math.cos(angle), Math.sin(angle));
             }
+            chaseForce = currentDirection;
         }
 
-        // ==========================================
-        // DI CHUYỂN VÀ KIỂM TRA KẸT
-        // ==========================================
+        // Xin lực né cây
+        Vector2D avoidForce = animal.getObstacleAvoidanceVector(30);
+
+        // HỢP LỰC: (Lực đuổi + Lực né). Chuẩn hóa!
+        Vector2D finalDirection = chaseForce.add(avoidForce).normalize();
+
+        if (finalDirection.length() > 0) {
+            currentDirection = finalDirection; 
+        }
+
+        // Di chuyển
+        
+     // Di chuyển
         boolean success = animal.move(currentDirection.x * animal.getSpeed(), currentDirection.y * animal.getSpeed());
         
-        if (!success) {
-            // BỊ KẸT -> Đổi hướng ngẫu nhiên
+        // SỬA Ở ĐÂY: Chỉ đi lạc (random hướng) khi không có mục tiêu
+        if (!success && target == null) {
             double angle = Math.random() * 2 * Math.PI;
             currentDirection = new Vector2D(Math.cos(angle), Math.sin(angle));
-            
-            // SET THỜI GIAN "MÙ": Bắt buộc đi theo hướng random này trong 15 frames để thoát ra hẳn
-            escapeFrames = 15; 
         }
     }
 }
