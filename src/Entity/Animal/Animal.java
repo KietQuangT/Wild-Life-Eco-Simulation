@@ -1,10 +1,14 @@
-package Entity;
+package Entity.Animal;
 
+import java.util.List;
+
+import Entity.Entity;
+import Entity.Plant.Grass;
+import Entity.Plant.Tree;
 import Environment.Environment;
 import SurvivalStrategy.ScaredStrategy;
 import SurvivalStrategy.SurvivalStrategy;
 import Vector2D.Vector2D;
-import java.util.List;
 
 public abstract class Animal extends Entity {
 
@@ -134,11 +138,11 @@ public abstract class Animal extends Entity {
                 continue;
             }
 
-            double distanceX = nextX - other.x;
-            double distanceY = nextY - other.y;
+            double distanceX = nextX - other.getX();
+            double distanceY = nextY - other.getY();
             double distance = Math.sqrt(distanceX * distanceX + distanceY * distanceY);
 
-            if (2 * distance <= (this.size + other.size)) {
+            if (2 * distance <= (this.getSize() + other.getSize())) {
                 return true;
             }
         }

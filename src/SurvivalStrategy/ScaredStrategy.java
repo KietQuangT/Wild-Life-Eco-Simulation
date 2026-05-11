@@ -1,8 +1,8 @@
 package SurvivalStrategy;
 
-import Entity.Animal;
-import Entity.Carnivore;
 import Entity.Entity;
+import Entity.Animal.Animal;
+import Entity.Animal.Carnivore;
 import Environment.Environment;
 import Vector2D.Vector2D;
 

@@ -1,4 +1,4 @@
-package Entity;
+package Entity.Animal;
 
 import Environment.Environment;
 import SurvivalStrategy.HunterStrategy;
@@ -6,6 +6,9 @@ import SurvivalStrategy.PassiveStrategy;
 import SurvivalStrategy.ScaredStrategy;
 
 import java.util.List;
+
+import Entity.Entity;
+import Entity.Plant.Grass;
 
 public abstract class Herbivore extends Animal {
 

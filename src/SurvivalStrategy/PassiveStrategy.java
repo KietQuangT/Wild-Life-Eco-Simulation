@@ -1,10 +1,11 @@
 package SurvivalStrategy;
 
-import Entity.Animal;
 import Environment.Environment;
 import Vector2D.Vector2D;
 
 import java.util.Random;
+
+import Entity.Animal.Animal;
 
 public class PassiveStrategy implements SurvivalStrategy {
 

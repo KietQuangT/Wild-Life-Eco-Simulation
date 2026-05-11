@@ -5,6 +5,9 @@ import java.awt.*;
 import java.util.List;
 import Environment.*;
 import Entity.*;
+import Entity.Animal.Carnivore;
+import Entity.Animal.Herbivore;
+import Entity.Plant.Plant;
 
 public class BasicRenderer extends JPanel implements IRenderer {
     private Environment currentEnv;
