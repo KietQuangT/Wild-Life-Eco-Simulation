@@ -28,7 +28,7 @@ public class SimulationEngine {
         spawnRandom(numRabbits, (x, y) -> new Rabbit(x, y, env), true);
         spawnRandom(numWolves, (x, y) -> new Wolf(x, y, env), true);
         spawnRandom(numTrees, (x, y) -> new Tree(x, y, env), true);
-        spawnRandom(targetGrassCount, (x, y) -> new Glass(x, y, env), true);
+        spawnRandom(targetGrassCount, (x, y) -> new Grass(x, y, env), true);
     }
 
     public void gameLoop() {
@@ -56,7 +56,7 @@ public class SimulationEngine {
                 int currentGlassCount = 0;
                 // Bây giờ trong list chỉ còn toàn những cây cỏ ĐANG SỐNG
                 for (Entity e : list) {
-                    if (e instanceof Glass) {
+                    if (e instanceof Grass) {
                         currentGlassCount++;
                     }
                 }
@@ -65,7 +65,7 @@ public class SimulationEngine {
                     grassRespawnTimerMs += 30;
 
                     if (grassRespawnTimerMs >= nextGrassRespawnDelayMs) {
-                        spawnRandom(1, (x, y) -> new Glass(x, y, env), true);
+                        spawnRandom(1, (x, y) -> new Grass(x, y, env), true);
                         grassRespawnTimerMs = 0;
                         nextGrassRespawnDelayMs = 5000 + (int) (Math.random() * 3000);
                     }

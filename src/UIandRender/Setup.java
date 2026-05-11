@@ -33,7 +33,7 @@ public class Setup extends JPanel {
     private JSpinner rabbitSpinner;
     private JSpinner wolfSpinner;
     private JSpinner treeSpinner;
-    private JSpinner glassSpinner;
+    private JSpinner grassSpinner;
 
     private JButton defaultButton;
     private JButton enterButton;
@@ -70,7 +70,7 @@ public class Setup extends JPanel {
                 updateMeadowLabel(); // Gọi hàm cập nhật chữ
             }
         });
-
+        
         lakeSlider.addChangeListener(new ChangeListener() {
             @Override
             public void stateChanged(ChangeEvent e) {
@@ -87,7 +87,7 @@ public class Setup extends JPanel {
         rabbitSpinner = new JSpinner(new SpinnerNumberModel(10, 0, 100, 1));
         wolfSpinner = new JSpinner(new SpinnerNumberModel(5, 0, 100, 1));
         treeSpinner = new JSpinner(new SpinnerNumberModel(7, 0, 100, 1));
-        glassSpinner =new JSpinner(new SpinnerNumberModel(15,0,100,1));
+        grassSpinner =new JSpinner(new SpinnerNumberModel(15,0,100,1));
         defaultButton = new JButton("As Defaults");
         enterButton = new JButton("Enter");
         returnButton=new JButton("Return");
@@ -108,7 +108,7 @@ public class Setup extends JPanel {
         addLabelAndComponent("Rabbit Count:", rabbitSpinner, gbc, font, textColor, row++);
         addLabelAndComponent("Wolf Count:", wolfSpinner, gbc, font, textColor, row++);
         addLabelAndComponent("Tree Count:", treeSpinner, gbc, font, textColor, row++);
-        addLabelAndComponent("Glass Count:",glassSpinner,gbc,font,textColor,row++);
+        addLabelAndComponent("Grass Count:",grassSpinner,gbc,font,textColor,row++);
         // Nút bấm
         gbc.gridy = row;
         gbc.gridx = 0;
@@ -181,5 +181,5 @@ public class Setup extends JPanel {
     public int getRabbitCount() { return (int) rabbitSpinner.getValue(); }
     public int getWolfCount() { return (int) wolfSpinner.getValue(); }
     public int getTreeCount() { return (int) treeSpinner.getValue(); }
-    public int getGlassCount() {return (int) glassSpinner.getValue(); }
+    public int getGlassCount() {return (int) grassSpinner.getValue(); }
 }

@@ -4,8 +4,8 @@ import java.awt.Color;
 
 import Environment.Environment;
 
-public class Glass extends Plant {
-	public Glass(double x,double y,Environment env){
+public class Grass extends Plant {
+	public Grass(double x,double y,Environment env){
 		// TODO Auto-generated constructor stub
 		super(x,y,env);
 		this.size=7;

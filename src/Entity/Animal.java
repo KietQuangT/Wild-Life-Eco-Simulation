@@ -124,13 +124,13 @@ public abstract class Animal extends Entity {
             if (this instanceof Carnivore && other instanceof Herbivore) {
                 continue;
             }
-            if (this instanceof Herbivore && other instanceof Glass) {
+            if (this instanceof Herbivore && other instanceof Grass) {
                 continue;
             }
             if (this.getClass() == other.getClass()) {
                 continue;
             }
-            if (other instanceof Glass) {
+            if (other instanceof Grass) {
                 continue;
             }
 

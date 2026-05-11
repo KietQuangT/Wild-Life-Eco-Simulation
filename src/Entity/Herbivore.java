@@ -93,7 +93,7 @@ public abstract class Herbivore extends Animal {
 
     @Override
     public boolean canEat(Entity food) {
-        return food instanceof Glass;
+        return food instanceof Grass;
     }
 
     @Override
