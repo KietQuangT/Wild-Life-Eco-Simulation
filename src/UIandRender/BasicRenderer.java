@@ -132,16 +132,21 @@ public class BasicRenderer extends JPanel implements IRenderer {
     @Override
     protected void paintComponent(Graphics g) {
         super.paintComponent(g); // Lệnh bắt buộc: Xoá sạch khung hình cũ để vẽ khung mới
-        
+        if (this.currentEnv == null) {
+            return; // Nếu chưa có môi trường thì thoát luôn, không vẽ gì hết để tránh lỗi
+        }
+        Graphics2D g2 = (Graphics2D) g;
         // --- 1. VẼ NỀN (MAP) ---
         if (currentEnv != null) {
             Map mixMap = (Map) currentEnv;
             // Dán bức ảnh mapImage lên tọa độ (0,0) của màn hình. Siêu mượt!
             g.drawImage(mixMap.getMapImage(), 0, 0, null); 
+         
         }
 
         // --- 2. VẼ SINH VẬT ---
         if (currentEntities != null) {
+        	g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             for (Entity e : currentEntities) {
                 if (!e.isAlive()) continue; // Chết rồi thì không vẽ
 
@@ -173,7 +178,19 @@ public class BasicRenderer extends JPanel implements IRenderer {
                 }
             }
         }
-    }
-    
-    // (Đã xóa hàm getReturnButton() gây lỗi đi rồi nhé)
-}
+        if (currentEnv.getClock() != null) {
+            String timeStr = currentEnv.getClock().getTimeString();
+            g2.setFont(new Font("Segoe UI", Font.BOLD, 18));
+
+            int xUI = 20;
+            int yUI = getHeight() - 30; 
+
+            // Vẽ nền mờ (Alpha = 110 cho mờ hơn tý nữa theo ý ông)
+            g2.setColor(new Color(0, 0, 0, 110)); 
+            g2.fillRoundRect(xUI - 10, yUI - 25, 210, 35, 15, 15);
+
+            // Chữ trắng
+            g2.setColor(Color.WHITE);
+            g2.drawString(timeStr, xUI, yUI);
+        }
+    }}

@@ -11,24 +11,24 @@ public class SimulationEngine {
     private IRenderer renderer;
     private boolean isRunning = true;
     private boolean isPaused = false;
-    private int glassSpawnTimer = 0;
-    private int numGlass;
+    private int grassRespawnTimerMs = 0;
+    private final int targetGrassCount;
     // Khởi tạo delay lần đầu tiên random từ 5s - 8s (5000ms - 8000ms)
-    private int nextGlassSpawnDelay = 5000 + (int)(Math.random() * 3000);
+    private int nextGrassRespawnDelayMs = 5000 + (int) (Math.random() * 3000);
     public void setPaused(boolean paused) {
         this.isPaused = paused;
     }
 
-    public SimulationEngine(IRenderer currentRenderer, double forestRatio, double lakeRatio, int numRabbits, int numWolves, int numTrees,int numGlass) {
-        // Khởi tạo Map
+    public SimulationEngine(IRenderer currentRenderer, double forestRatio, double lakeRatio, int numRabbits,
+            int numWolves, int numTrees, int numGrass) {
         env = new Map(1500, 800, forestRatio / 100, lakeRatio / 100);
         this.renderer = currentRenderer;
-        this.numGlass=numGlass;
+        this.targetGrassCount = numGrass;
         // Sinh sản ngẫu nhiên với thuật toán an toàn
         spawnRandom(numRabbits, (x, y) -> new Rabbit(x, y, env), true);
         spawnRandom(numWolves, (x, y) -> new Wolf(x, y, env), true);
         spawnRandom(numTrees, (x, y) -> new Tree(x, y, env), true);
-        spawnRandom(numGlass,(x,y)->new Glass(x,y,env),true);
+        spawnRandom(targetGrassCount, (x, y) -> new Glass(x, y, env), true);
     }
 
     public void gameLoop() {
@@ -36,6 +36,7 @@ public class SimulationEngine {
             
             // 1. CHỈ CẬP NHẬT LOGIC KHI KHÔNG BỊ TẠM DỪNG
         	if (!isPaused) {
+        		env.getClock().update();
                 List<Entity> list = env.getEntities();
                 
                 // Cập nhật trạng thái từng thực thể
@@ -54,19 +55,19 @@ public class SimulationEngine {
                 // ==========================================
                 int currentGlassCount = 0;
                 // Bây giờ trong list chỉ còn toàn những cây cỏ ĐANG SỐNG
-                for (Entity e : list) { 
+                for (Entity e : list) {
                     if (e instanceof Glass) {
                         currentGlassCount++;
                     }
                 }
 
-                if (currentGlassCount < numGlass) {
-                    glassSpawnTimer += 30; // Cộng dồn 30ms mỗi frame
+                if (currentGlassCount < targetGrassCount) {
+                    grassRespawnTimerMs += 30;
 
-                    if (glassSpawnTimer >= nextGlassSpawnDelay) {
+                    if (grassRespawnTimerMs >= nextGrassRespawnDelayMs) {
                         spawnRandom(1, (x, y) -> new Glass(x, y, env), true);
-                        glassSpawnTimer = 0;
-                        nextGlassSpawnDelay = 5000 + (int)(Math.random() * 3000); 
+                        grassRespawnTimerMs = 0;
+                        nextGrassRespawnDelayMs = 5000 + (int) (Math.random() * 3000);
                     }
                 }
             }
@@ -155,7 +156,7 @@ public class SimulationEngine {
                     env.spawnEntity(newEntity);
                 } else {
                     // Nếu tìm 100 lần vẫn không ra chỗ trống (Map quá chật)
-                    System.out.println("Bản đồ quá chật! Không tìm được chỗ trống cho sinh vật thứ " + (i+1));
+                    System.err.println("Bản đồ quá chật! Không tìm được chỗ trống cho sinh vật thứ " + (i + 1));
                 }
             }
         }

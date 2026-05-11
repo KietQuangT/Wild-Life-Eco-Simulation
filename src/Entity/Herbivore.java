@@ -1,99 +1,108 @@
 package Entity;
 
-import java.util.List;
 import Environment.Environment;
-import SurvivalStrategy.*;
-public abstract class Herbivore extends Animal{
+import SurvivalStrategy.HunterStrategy;
+import SurvivalStrategy.PassiveStrategy;
+import SurvivalStrategy.ScaredStrategy;
 
-	public Herbivore(double x,double y,Environment env){
-		// TODO Auto-generated constructor stub
-		super(x,y,env);
-		this.vision=50;
-	}
-	@Override
-	public void updateStrategy(Environment env) {
-	    List<Entity> inVision = env.getEntitiesInRadius(this.getX(), this.getY(), this.getVision());
-	    
-	    boolean seePredator = false;
-	    boolean seeFood = false; // Thêm biến cờ để báo hiệu tìm thấy thức ăn
-	    
-	    if (inVision != null && !inVision.isEmpty()) {
-	        // --- QUÉT ƯU TIÊN 1: CÓ KẺ THÙ (SÓI) KHÔNG? ---
-	        for (Entity e : inVision) {
-	            if (e != this && e instanceof Carnivore && e.isAlive()) {
-	                seePredator = true;
-	                break; // Thấy 1 con Sói là đủ vắt chân lên cổ chạy rồi, bỏ qua mọi thứ khác
-	            }
-	        }
+import java.util.List;
 
-	        // --- QUÉT ƯU TIÊN 2: NẾU KHÔNG CÓ SÓI, THÌ CÓ THỨC ĂN (CỎ) KHÔNG? ---
-	        if (!seePredator) {
-	            for (Entity e : inVision) {
-	                // Sử dụng hàm canEat() từ Cách 1, hoặc bạn có thể dùng (e instanceof Glass)
-	                if (e != this && this.canEat(e) && e.isAlive()) {
-	                    seeFood = true;
-	                    break; // Thấy cỏ rồi thì chuẩn bị ăn thôi
-	                }
-	            }
-	        }
-	    }
+public abstract class Herbivore extends Animal {
 
-	    // --- ĐỔI CHIẾN THUẬT DỰA TRÊN ĐỘ ƯU TIÊN ---
-	    
-	    if (seePredator) {
-	        // Ưu tiên 1: Chạy trốn
-	        if (!(this.getCurrentStrategy() instanceof ScaredStrategy)) {
-	            this.setCurrentStrategy(new ScaredStrategy());
-	            System.out.println("Thỏ phát hiện Sói! Bỏ chạy ngay lập tức!");
-	        }
-	    } else if (seeFood) {
-	        // Ưu tiên 2: Tiến tới ăn thức ăn
-	        // Lưu ý: Tuy tên class là HunterStrategy, nhưng giờ nó đã là "Chiến lược tìm đồ ăn" chung.
-	        if (!(this.getCurrentStrategy() instanceof HunterStrategy)) {
-	            this.setCurrentStrategy(new HunterStrategy());
-	            System.out.println("Thỏ phát hiện Cỏ! Chuyển sang tìm đồ ăn!");
-	        }
-	    } else {
-	        // Ưu tiên 3: Rảnh rỗi đi dạo (Không Sói, không Cỏ)
-	        if (!(this.getCurrentStrategy() instanceof PassiveStrategy)) {
-	            this.setCurrentStrategy(new PassiveStrategy());
-	            System.out.println("Thỏ an toàn. Tiếp tục đi dạo.");
-	        }
-	    }
-	}
-	@Override
+    /**
+     * Khi đã sợ: chỉ bình tĩnh lại khi không còn sói trong vòng vision * factor (tránh bật tắt Scared/Passive
+     * liên tục khi sói lướt qua biên tầm nhìn).
+     */
+    private static final double PREDATOR_RELEASE_FACTOR = 1.42;
+
+    public Herbivore(double x, double y, Environment env) {
+        super(x, y, env);
+        this.vision = 50;
+    }
+
+    private static boolean listHasLiveCarnivore(List<Entity> list, Entity self) {
+        if (list == null || list.isEmpty()) {
+            return false;
+        }
+        for (Entity e : list) {
+            if (e != self && e instanceof Carnivore && e.isAlive()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    @Override
+    public double getPredatorAwarenessRadius() {
+        if (getCurrentStrategy() instanceof ScaredStrategy) {
+            return vision * PREDATOR_RELEASE_FACTOR;
+        }
+        return vision;
+    }
+
+    @Override
+    public void updateStrategy(Environment env) {
+        List<Entity> inStrictVision =
+                env.getEntitiesInRadius(this.getX(), this.getY(), this.getVision());
+        List<Entity> inLooseVision =
+                env.getEntitiesInRadius(
+                        this.getX(), this.getY(), this.getVision() * PREDATOR_RELEASE_FACTOR);
+
+        boolean predatorInSight = listHasLiveCarnivore(inStrictVision, this);
+        boolean predatorStillNearby = listHasLiveCarnivore(inLooseVision, this);
+
+        boolean shouldFlee =
+                predatorInSight
+                        || (getCurrentStrategy() instanceof ScaredStrategy && predatorStillNearby);
+
+        boolean seeFood = false;
+        if (inStrictVision != null && !predatorInSight) {
+            for (Entity e : inStrictVision) {
+                if (e != this && this.canEat(e) && e.isAlive()) {
+                    seeFood = true;
+                    break;
+                }
+            }
+        }
+
+        if (shouldFlee) {
+            if (!(getCurrentStrategy() instanceof ScaredStrategy)) {
+                setCurrentStrategy(new ScaredStrategy());
+            }
+        } else if (seeFood) {
+            if (!(getCurrentStrategy() instanceof HunterStrategy)) {
+                setCurrentStrategy(new HunterStrategy());
+            }
+        } else {
+            if (!(getCurrentStrategy() instanceof PassiveStrategy)) {
+                setCurrentStrategy(new PassiveStrategy());
+            }
+        }
+    }
+
+    @Override
     public boolean eat(Entity food) {
         if (this.canEat(food) && food.isAlive() && this.isCloseEnoughToEat(food)) {
-            // 1. NHỚ MỤC TIÊU (Rất quan trọng, nếu không hàm finishEating sẽ không biết xóa cây nào)
             this.targetFood = food;
-            
-            // 2. KÍCH HOẠT THỜI GIAN NHAI (900ms)
-            this.timeEat = 500; 
-            this.eatingTimer = this.timeEat; 
-            
-            // LƯU Ý: KHÔNG ĐƯỢC setAlive(false) Ở ĐÂY NỮA NHÉ!
-            
+            this.timeEat = 500;
+            this.eatingTimer = this.timeEat;
             return true;
         }
         return false;
     }
-	@Override
-	public boolean canEat(Entity food) {
-	    return food instanceof Glass; // Hoặc Plant, tùy bạn định nghĩa
-	}
-	@Override
+
+    @Override
+    public boolean canEat(Entity food) {
+        return food instanceof Glass;
+    }
+
+    @Override
     public void finishEating() {
-        // Kiểm tra xem cây cỏ còn đó không (lỡ con thỏ khác ăn mất trong lúc mình đang nhai)
         if (targetFood != null && targetFood.isAlive() && this.isCloseEnoughToEat(targetFood)) {
-            
-            // LÚC NÀY MỚI CỘNG MÁU VÀ GIẾT CÂY CỎ
-            this.hunger += 30; // Cỏ ít no hơn
-            targetFood.setAlive(false); // Cỏ trụi lủi
-            
-            System.out.println("Thỏ đã ăn xong cỏ!");
+            this.hunger += 30;
+            targetFood.setAlive(false);
         }
-        
-        // Ăn xong thì xóa trí nhớ về cây cỏ này để đi tìm cây khác
-        this.targetFood = null; 
+
+        this.targetFood = null;
     }
 }

@@ -1,11 +1,13 @@
 package Entity;
 
-import SurvivalStrategy.*;
-import java.util.List;
+import Environment.Environment;
+import SurvivalStrategy.ScaredStrategy;
+import SurvivalStrategy.SurvivalStrategy;
 import Vector2D.Vector2D;
-import Environment.*;
+import java.util.List;
 
 public abstract class Animal extends Entity {
+
     protected double buffForest;
     protected double buffLake;
     protected int hp;
@@ -15,70 +17,112 @@ public abstract class Animal extends Entity {
     protected SurvivalStrategy currentStrategy;
     private int lastBiomeColor = -1;
     protected double vision;
-    
-    // ==========================================
-    // CÁC BIẾN CHO CƠ CHẾ ĂN & BỊ TÓM (VẬN CÔNG)
-    // ==========================================
-    protected int eatingTimer = 0; 
-    protected int timeEat = 5000;  
-    protected Entity targetFood = null; 
-    protected boolean isGrabbed = false; 
+
+    protected int eatingTimer = 0;
+    protected int timeEat = 5000;
+    protected Entity targetFood = null;
+    protected boolean isGrabbed = false;
+
+    /** Lực steering từ hồ: nhân thêm so với đóng góp tránh cây (cùng radar). Giá trị 2 = mạnh gấp đôi phần nước thuần so với một cây tương đương. */
+    private static final double LAKE_STEERING_MULTIPLIER = 1.0;
 
     public Animal(double x, double y, Environment env) {
         super(x, y, env);
     }
 
-    // ==========================================
-    // GETTER & SETTER
-    // ==========================================
-    public boolean isGrabbed() { return isGrabbed; }
-    public void setGrabbed(boolean grabbed) { this.isGrabbed = grabbed; }
-    public int getLastBiomeColor() { return lastBiomeColor; }
-    public void setLastBiomeColor(int color) { this.lastBiomeColor = color; }
-    public double getVision() { return vision; }
-    public double getSpeed() { return speed; }
-    public void setSpeed(double speed) { this.speed = speed; }
-    public SurvivalStrategy getCurrentStrategy() { return currentStrategy; }
-    public void setCurrentStrategy(SurvivalStrategy currentStrategy) { this.currentStrategy = currentStrategy; }
-    public double getBuffForest() { return buffForest; }
-    public double getBuffLake() { return buffLake; }
+    /**
+     * Terrestrial animals ({@code false} by default) cannot enter lake tiles.
+     * Override to {@code true} for aquatic or amphibious species.
+     */
+    protected boolean canTraverseWater() {
+        return false;
+    }
 
-    // ==========================================
-    // CÁC HÀM ABSTRACT (Cho Class Con tự định nghĩa)
-    // ==========================================
+    public boolean isGrabbed() {
+        return isGrabbed;
+    }
+
+    public void setGrabbed(boolean grabbed) {
+        this.isGrabbed = grabbed;
+    }
+
+    public int getLastBiomeColor() {
+        return lastBiomeColor;
+    }
+
+    public void setLastBiomeColor(int color) {
+        this.lastBiomeColor = color;
+    }
+
+    public double getVision() {
+        return vision;
+    }
+
+    /**
+     * Radius for spotting predators while fleeing (may be larger than {@link #getVision()} for hysteresis).
+     */
+    public double getPredatorAwarenessRadius() {
+        return vision;
+    }
+
+    public double getSpeed() {
+        return speed;
+    }
+
+    public void setSpeed(double speed) {
+        this.speed = speed;
+    }
+
+    public SurvivalStrategy getCurrentStrategy() {
+        return currentStrategy;
+    }
+
+    public void setCurrentStrategy(SurvivalStrategy currentStrategy) {
+        this.currentStrategy = currentStrategy;
+    }
+
+    public double getBuffForest() {
+        return buffForest;
+    }
+
+    public double getBuffLake() {
+        return buffLake;
+    }
+
     public abstract void updateStrategy(Environment env);
-    public abstract boolean eat(Entity food);
-    public abstract boolean canEat(Entity food);
-    public abstract void finishEating(); 
 
-    // ==========================================
-    // LOGIC HÀNH ĐỘNG CƠ BẢN
-    // ==========================================
+    public abstract boolean eat(Entity food);
+
+    public abstract boolean canEat(Entity food);
+
+    public abstract void finishEating();
+
+    /** True while chew/kill timer is running and food is still valid (used by AI / strategies). */
+    public boolean isEatingInProgress() {
+        return eatingTimer > 0
+                && targetFood != null
+                && targetFood.isAlive()
+                && isCloseEnoughToEat(targetFood);
+    }
+
     public boolean isCloseEnoughToEat(Entity food) {
         double dx = this.x - food.getX();
         double dy = this.y - food.getY();
         double distance = Math.sqrt(dx * dx + dy * dy);
-        
-        // Tầm cắn = Tổng 2 bán kính + 2 pixel sai số
         double biteRange = (this.size / 2.0) + (food.getSize() / 2.0) + 2;
         return distance <= biteRange;
     }
 
-    public boolean move(double dx, double dy) {
-        double nextX = this.x + dx;
-        double nextY = this.y + dy;
-        boolean isColliding = false;
-
-        List<Entity> allEntities = this.env.getEntities(); 
+    private boolean collidesWithOtherEntitiesAt(double nextX, double nextY) {
+        List<Entity> allEntities = this.env.getEntities();
 
         for (Entity other : allEntities) {
             if (this == other || !other.isAlive()) {
-                continue; 
+                continue;
             }
 
-            // Fix dội ngược: Sói đi xuyên qua Thỏ, Thỏ đi xuyên qua Cỏ
             if (this instanceof Carnivore && other instanceof Herbivore) {
-                continue; 
+                continue;
             }
             if (this instanceof Herbivore && other instanceof Glass) {
                 continue;
@@ -86,7 +130,6 @@ public abstract class Animal extends Entity {
             if (this.getClass() == other.getClass()) {
                 continue;
             }
-            // Thực vật thì ai giẫm lên cũng được
             if (other instanceof Glass) {
                 continue;
             }
@@ -95,37 +138,88 @@ public abstract class Animal extends Entity {
             double distanceY = nextY - other.y;
             double distance = Math.sqrt(distanceX * distanceX + distanceY * distanceY);
 
-            // Nếu khoảng cách < tổng 2 bán kính -> Đụng nhau!
             if (2 * distance <= (this.size + other.size)) {
-                isColliding = true;
-                break; 
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean isTerrainStepAllowed(double nextX, double nextY) {
+        if (canTraverseWater()) {
+            return true;
+        }
+        return this.env.isTerrestrialTerrainAt(nextX, nextY);
+    }
+
+    private boolean tryMoveTo(double nextX, double nextY) {
+        if (!isTerrainStepAllowed(nextX, nextY)) {
+            return false;
+        }
+        if (collidesWithOtherEntitiesAt(nextX, nextY)) {
+            return false;
+        }
+        this.x = nextX;
+        this.y = nextY;
+        return true;
+    }
+
+    public boolean move(double dx, double dy) {
+        if (dx == 0 && dy == 0) {
+            return true;
+        }
+        double len = Math.hypot(dx, dy);
+        if (len < 1e-9) {
+            return true;
+        }
+        double nx = dx / len;
+        double ny = dy / len;
+
+        if (tryMoveTo(this.x + dx, this.y + dy)) {
+            return true;
+        }
+
+        for (double frac = 0.5; frac >= 0.125; frac *= 0.5) {
+            double step = len * frac;
+            if (tryMoveTo(this.x + nx * step, this.y + ny * step)) {
+                return true;
             }
         }
 
-        if (!isColliding) {
-            this.x = nextX;
-            this.y = nextY;
-            return true; 
-        } else {
-            return false; 
+        if (!canTraverseWater()) {
+            if (tryMoveTo(this.x + dx, this.y)) {
+                return true;
+            }
+            if (tryMoveTo(this.x, this.y + dy)) {
+                return true;
+            }
+            for (double frac = 0.5; frac >= 0.125; frac *= 0.5) {
+                double step = len * frac;
+                if (tryMoveTo(this.x + nx * step, this.y)) {
+                    return true;
+                }
+                if (tryMoveTo(this.x, this.y + ny * step)) {
+                    return true;
+                }
+            }
         }
+
+        return false;
     }
 
     @Override
     public void update(Environment env) {
-        if (!isAlive()) return;
-        
-        // 1. TÊ LIỆT NẾU BỊ TÓM CỔ: Không suy nghĩ, không chạy trốn!
+        if (!isAlive()) {
+            return;
+        }
+
         if (this.isGrabbed) {
-            return; 
+            return;
         }
 
         env.applySurvivalRules(this);
-
-        // 2. CẬP NHẬT NÃO BỘ TRƯỚC (QUÉT KẺ THÙ)
         this.updateStrategy(env);
 
-        // 3. PHẢN XẠ: NẾU ĐANG CẮN MỒI MÀ PHẢI BỎ CHẠY -> NHẢ CON MỒI RA CHO NÓ SỐNG!
         if (this.currentStrategy instanceof ScaredStrategy) {
             if (this.targetFood instanceof Animal) {
                 ((Animal) this.targetFood).setGrabbed(false);
@@ -134,85 +228,85 @@ public abstract class Animal extends Entity {
             this.targetFood = null;
         }
 
-        // 4. XỬ LÝ QUÁ TRÌNH NHAI (VẬN CÔNG)
         if (this.eatingTimer > 0) {
             if (targetFood == null || !targetFood.isAlive() || !this.isCloseEnoughToEat(targetFood)) {
-                // Hủy ăn vì mồi chạy mất -> Nhả con mồi ra
                 if (this.targetFood instanceof Animal) {
                     ((Animal) this.targetFood).setGrabbed(false);
                 }
-                this.eatingTimer = 0; 
+                this.eatingTimer = 0;
                 this.targetFood = null;
             } else {
-                this.eatingTimer -= 30; 
+                this.eatingTimer -= 30;
                 if (this.eatingTimer <= 0) {
-                    this.finishEating(); 
+                    this.finishEating();
                 }
-                return; // Đang nhai nên chặn lệnh gọi di chuyển bên dưới
+                return;
             }
         }
 
-        // 5. THỰC THI DI CHUYỂN
         if (currentStrategy != null) {
             currentStrategy.executeAction(this, env);
         }
 
-        // 6. CHẶN BIÊN: Đã trừ đi kích thước cơ thể để không lọt ra ngoài
-        if (this.getX() < size/2) {
-            this.x = size/2; 
-        } else if (this.getX() > env.getWidth() - size/2) { 
-            this.x = env.getWidth() - size/2;
+        double half = size / 2.0;
+        if (this.getX() < half) {
+            this.x = half;
+        } else if (this.getX() > env.getWidth() - half) {
+            this.x = env.getWidth() - half;
         }
 
-        if (this.getY() < size/2) {
-            this.y = this.size/2;
-        } else if (this.getY() > env.getHeight() - this.size/2) { 
-            this.y = env.getHeight() - size/2;
+        if (this.getY() < half) {
+            this.y = half;
+        } else if (this.getY() > env.getHeight() - half) {
+            this.y = env.getHeight() - half;
         }
     }
 
-    // ==========================================
-    // LOGIC NÉ TRÁNH CHƯỚNG NGẠI VẬT
-    // ==========================================
     public Vector2D getObstacleAvoidanceVector(double radarRadius) {
         Vector2D avoidanceVector = new Vector2D(0, 0);
         List<Entity> nearbyEntities = this.env.getEntitiesInRadius(this.x, this.y, radarRadius);
         Vector2D myPos = new Vector2D(this.x, this.y);
 
         for (Entity other : nearbyEntities) {
-            if (other instanceof Tree) { 
+            if (other instanceof Tree) {
                 Vector2D treePos = new Vector2D(other.getX(), other.getY());
                 Vector2D pushDir = myPos.subtract(treePos);
                 double distance = pushDir.length();
                 if (distance > 0) {
-                    double pushForce = radarRadius / distance; 
+                    double pushForce = radarRadius / distance;
                     avoidanceVector = avoidanceVector.add(pushDir.normalize().multiply(pushForce));
                 }
             }
         }
 
+        if (!canTraverseWater()) {
+            Vector2D waterAvoid =
+                    this.env.getWaterAvoidanceVector(this.x, this.y, radarRadius);
+            avoidanceVector = avoidanceVector.add(waterAvoid.multiply(LAKE_STEERING_MULTIPLIER));
+        }
+
         double pushX = 0;
         double pushY = 0;
-        double minSafeDist = 0.1; 
+        double minSafeDist = 0.1;
 
         if (this.x < radarRadius) {
             double dist = Math.max(this.x, minSafeDist);
-            pushX += radarRadius / dist; 
+            pushX += radarRadius / dist;
         }
-        double distRight = env.getWidth() - this.x;
+        double distRight = this.env.getWidth() - this.x;
         if (distRight < radarRadius) {
             double dist = Math.max(distRight, minSafeDist);
-            pushX -= radarRadius / dist; 
+            pushX -= radarRadius / dist;
         }
 
         if (this.y < radarRadius) {
             double dist = Math.max(this.y, minSafeDist);
-            pushY += radarRadius / dist; 
+            pushY += radarRadius / dist;
         }
-        double distBottom = env.getHeight() - this.y;
+        double distBottom = this.env.getHeight() - this.y;
         if (distBottom < radarRadius) {
             double dist = Math.max(distBottom, minSafeDist);
-            pushY -= radarRadius / dist; 
+            pushY -= radarRadius / dist;
         }
 
         avoidanceVector = avoidanceVector.add(new Vector2D(pushX, pushY));
