@@ -1,0 +1,102 @@
+package SurvivalStrategy;
+
+import Entity.Animal;
+import Entity.Carnivore;
+import Entity.Entity;
+import Environment.Environment;
+import Vector2D.Vector2D;
+
+import java.util.List;
+
+public class ScaredStrategy implements SurvivalStrategy {
+
+    private Vector2D currentDirection = new Vector2D(0, 0);
+    private int collisionStreak = 0;
+
+    /** Làm mượt hướng chạy (0..1): càng cao càng bám nhanh hướng mới, càng thấp càng ít giật. */
+    private static final double TURN_SMOOTHING = 0.22;
+
+    @Override
+    public void executeAction(Animal animal, Environment env) {
+        double awareness = animal.getPredatorAwarenessRadius();
+        List<Entity> entitiesInRadius =
+                env.getEntitiesInRadius(animal.getX(), animal.getY(), awareness);
+
+        Vector2D fleeForce = new Vector2D(0, 0);
+        boolean isHunted = false;
+        Vector2D myPos = new Vector2D(animal.getX(), animal.getY());
+
+        if (entitiesInRadius != null) {
+            for (Entity entity : entitiesInRadius) {
+                if (entity == animal || !entity.isAlive() || !(entity instanceof Carnivore)) {
+                    continue;
+                }
+
+                Vector2D predatorPos = new Vector2D(entity.getX(), entity.getY());
+                Vector2D pushAway = myPos.subtract(predatorPos);
+                double distance = pushAway.length();
+
+                if (distance > 1e-6) {
+                    double panicWeight = awareness / distance;
+                    fleeForce = fleeForce.add(pushAway.normalize().multiply(panicWeight));
+                    isHunted = true;
+                }
+            }
+        }
+
+        if (isHunted) {
+            if (fleeForce.length() < 0.1) {
+                double escapeAngle = Math.random() * 2 * Math.PI;
+                fleeForce = new Vector2D(Math.cos(escapeAngle), Math.sin(escapeAngle)).multiply(2.0);
+            } else {
+                fleeForce = fleeForce.normalize().multiply(2.0);
+            }
+        } else {
+            if (currentDirection.length() == 0) {
+                double angle = Math.random() * 2 * Math.PI;
+                currentDirection = new Vector2D(Math.cos(angle), Math.sin(angle));
+            }
+            fleeForce = currentDirection;
+        }
+
+        Vector2D avoidForce = animal.getObstacleAvoidanceVector(30);
+        Vector2D combined = fleeForce.add(avoidForce);
+        Vector2D desired;
+        if (combined.length() > 1e-6) {
+            desired = combined.normalize();
+        } else {
+            desired = fleeForce.normalize();
+        }
+
+        if (desired.length() > 1e-6) {
+            if (currentDirection.length() < 1e-6) {
+                currentDirection = desired;
+            } else {
+                double ax =
+                        currentDirection.x * (1.0 - TURN_SMOOTHING) + desired.x * TURN_SMOOTHING;
+                double ay =
+                        currentDirection.y * (1.0 - TURN_SMOOTHING) + desired.y * TURN_SMOOTHING;
+                Vector2D blended = new Vector2D(ax, ay);
+                if (blended.length() > 1e-6) {
+                    currentDirection = blended.normalize();
+                }
+            }
+        }
+
+        boolean success =
+                animal.move(currentDirection.x * animal.getSpeed(), currentDirection.y * animal.getSpeed());
+
+        if (!success) {
+            collisionStreak++;
+            if (collisionStreak >= 4) {
+                collisionStreak = 0;
+                double angle = Math.random() * 2 * Math.PI;
+                currentDirection = new Vector2D(Math.cos(angle), Math.sin(angle));
+            } else {
+                currentDirection = new Vector2D(-currentDirection.y, currentDirection.x);
+            }
+        } else {
+            collisionStreak = 0;
+        }
+    }
+}
