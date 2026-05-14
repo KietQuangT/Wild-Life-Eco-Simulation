@@ -3,40 +3,46 @@ package UIandRender;
 import javax.swing.*;
 import java.awt.*;
 import java.awt.image.BufferedImage;
-import java.io.File;
-import java.io.IOException;
 import javax.imageio.ImageIO;
+import java.io.IOException;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 
-// 1. Đổi tên class thành Menu
 public class Menu extends JPanel {
     private JButton startButton;
     private JButton exitButton;
     private BufferedImage backgroundImage;
 
-    // 2. Đổi tên hàm khởi tạo thành Menu()
+    // Màu sắc chủ đạo (Nâu gỗ để hợp với chủ đề hoang dã)
+    private final Color NORMAL_COLOR = new Color(139, 69, 19);
+    private final Color HOVER_COLOR = new Color(210, 105, 30);
+
     public Menu() {
-        // TẢI ẢNH NỀN
+        // 1. TẢI ẢNH NỀN (Dùng getResource để đảm bảo chạy được sau khi đóng gói)
         try {
-            backgroundImage = ImageIO.read(new File("src/images/menu_bg.png")); 
-        } catch (IOException e) {
-            System.out.println("Lỗi: Không tìm thấy ảnh nền!");
+            // Java sẽ tìm trong folder src/images
+            backgroundImage = ImageIO.read(getClass().getResource("/images/menu_bg.png")); 
+        } catch (Exception e) {
+            System.err.println("Lỗi: Không tìm thấy ảnh nền tại src/images/menu_bg.png!");
         }
 
-        // THIẾT LẬP LAYOUT
+        // 2. THIẾT LẬP LAYOUT (Dùng GridBagLayout để căn giữa hoàn hảo)
         this.setLayout(new GridBagLayout());
         GridBagConstraints gbc = new GridBagConstraints();
         
-        Font menuFont = new Font("Aerial", Font.BOLD, 50);
+        // Font chữ Arial chuẩn (Sửa lỗi Aerial)
+        Font menuFont = new Font("Arial", Font.BOLD, 50);
 
-        // CẤU HÌNH NÚT START
+        // 3. CẤU HÌNH NÚT START
         startButton = createTransparentButton("Start", menuFont);
         
         gbc.gridx = 0; 
         gbc.gridy = 0; 
+        // Đẩy nút xuống để không che mất logo "Wild Life" trong ảnh AI của bạn
         gbc.insets = new Insets(300, 0, 10, 0); 
         this.add(startButton, gbc);
 
-        // CẤU HÌNH NÚT THOÁT
+        // 4. CẤU HÌNH NÚT THOÁT
         exitButton = createTransparentButton("Exit", menuFont);
         
         gbc.gridy = 1; 
@@ -44,17 +50,36 @@ public class Menu extends JPanel {
         this.add(exitButton, gbc);
     }
 
+    /**
+     * Tạo nút bấm trong suốt với hiệu ứng Hover độc đáo
+     */
     private JButton createTransparentButton(String text, Font font) {
         JButton btn = new JButton(text);
         btn.setFont(font);
-        btn.setForeground(new Color(139, 69, 19));
+        btn.setForeground(NORMAL_COLOR);
         
+        // Làm nút trong suốt hoàn toàn
         btn.setOpaque(false);
         btn.setContentAreaFilled(false);
         btn.setBorderPainted(false);
         btn.setFocusPainted(false);
-        
         btn.setCursor(new Cursor(Cursor.HAND_CURSOR));
+
+        // HIỆU ỨNG ANIMATION KHI DI CHUỘT (Hover Effect)
+        btn.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseEntered(MouseEvent e) {
+                btn.setForeground(HOVER_COLOR); // Đổi màu sáng hơn
+                // Phóng to nhẹ font chữ tạo cảm giác nút đang "tiến lại gần"
+                btn.setFont(font.deriveFont(font.getSize() + 4f));
+            }
+
+            @Override
+            public void mouseExited(MouseEvent e) {
+                btn.setForeground(NORMAL_COLOR); // Trả về màu gốc
+                btn.setFont(font); // Trả về kích cỡ gốc
+            }
+        });
         
         return btn;
     }
@@ -62,19 +87,21 @@ public class Menu extends JPanel {
     @Override
     protected void paintComponent(Graphics g) {
         super.paintComponent(g);
+        Graphics2D g2 = (Graphics2D) g;
+        // Bật khử răng cưa để vẽ ảnh và chữ mịn hơn
+        g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+
         if (backgroundImage != null) {
-            g.drawImage(backgroundImage, 0, 0, getWidth(), getHeight(), this);
+            // Vẽ ảnh bao phủ toàn bộ Panel (Co giãn theo kích thước cửa sổ)
+            g2.drawImage(backgroundImage, 0, 0, getWidth(), getHeight(), this);
         } else {
-            g.setColor(new Color(35, 35, 35));
-            g.fillRect(0, 0, getWidth(), getHeight());
+            // Nền dự phòng nếu lỗi nạp ảnh
+            g2.setColor(new Color(35, 35, 35));
+            g2.fillRect(0, 0, getWidth(), getHeight());
         }
     }
 
-    public JButton getStartButton() {
-        return startButton;
-    }
-
-    public JButton getExitButton() {
-        return exitButton;
-    }
+    // --- GETTERS (Để class Main có thể gán sự kiện chuyển cảnh) ---
+    public JButton getStartButton() { return startButton; }
+    public JButton getExitButton() { return exitButton; }
 }
