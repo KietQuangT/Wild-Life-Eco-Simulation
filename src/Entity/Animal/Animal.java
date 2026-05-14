@@ -33,7 +33,9 @@ public abstract class Animal extends Entity {
         super(x, y, env);
     }
 
-    protected boolean canTraverseWater() { return false; }
+    protected boolean canTraverseWater() {
+        return false;
+    }
 
     public boolean isGrabbed() { return isGrabbed; }
     public void setGrabbed(boolean grabbed) { this.isGrabbed = grabbed; }
@@ -42,6 +44,7 @@ public abstract class Animal extends Entity {
     public void setLastBiomeColor(int color) { this.lastBiomeColor = color; }
 
     public double getVision() { return vision; }
+
     public double getPredatorAwarenessRadius() { return vision; }
 
     public double getSpeed() { return speed; }
@@ -53,11 +56,10 @@ public abstract class Animal extends Entity {
     public double getBuffForest() { return buffForest; }
     public double getBuffLake()   { return buffLake; }
 
-    // ── Getters cho bảng stat ─────────────────────────────────────────────
+    // ── Getter mới cho StatPanel + EntityPopup ────────────────────────────────
     public int getHp()     { return hp; }
     public int getHunger() { return hunger; }
     public int getThirst() { return thirst; }
-    // ─────────────────────────────────────────────────────────────────────
 
     public abstract void updateStrategy(Environment env);
     public abstract boolean eat(Entity food);
@@ -65,38 +67,47 @@ public abstract class Animal extends Entity {
     public abstract void finishEating();
 
     public boolean isEatingInProgress() {
-        return eatingTimer > 0 && targetFood != null
-                && targetFood.isAlive() && isCloseEnoughToEat(targetFood);
+        return eatingTimer > 0
+                && targetFood != null
+                && targetFood.isAlive()
+                && isCloseEnoughToEat(targetFood);
     }
 
     public boolean isCloseEnoughToEat(Entity food) {
-        double dx = this.x - food.getX(), dy = this.y - food.getY();
-        double dist = Math.sqrt(dx * dx + dy * dy);
+        double dx = this.x - food.getX();
+        double dy = this.y - food.getY();
+        double distance = Math.sqrt(dx * dx + dy * dy);
         double biteRange = (this.size / 2.0) + (food.getSize() / 2.0) + 2;
-        return dist <= biteRange;
+        return distance <= biteRange;
     }
 
-    private boolean collidesWithOtherEntitiesAt(double nx, double ny) {
-        for (Entity other : this.env.getEntities()) {
+    private boolean collidesWithOtherEntitiesAt(double nextX, double nextY) {
+        List<Entity> allEntities = this.env.getEntities();
+        for (Entity other : allEntities) {
             if (this == other || !other.isAlive()) continue;
             if (this instanceof Carnivore && other instanceof Herbivore) continue;
             if (this instanceof Herbivore && other instanceof Grass) continue;
             if (this.getClass() == other.getClass()) continue;
             if (other instanceof Grass) continue;
-            double dx = nx - other.getX(), dy = ny - other.getY();
-            if (2 * Math.sqrt(dx * dx + dy * dy) <= (this.getSize() + other.getSize())) return true;
+
+            double distanceX = nextX - other.getX();
+            double distanceY = nextY - other.getY();
+            double distance = Math.sqrt(distanceX * distanceX + distanceY * distanceY);
+            if (2 * distance <= (this.getSize() + other.getSize())) return true;
         }
         return false;
     }
 
-    private boolean isTerrainStepAllowed(double nx, double ny) {
-        return canTraverseWater() || this.env.isTerrestrialTerrainAt(nx, ny);
+    private boolean isTerrainStepAllowed(double nextX, double nextY) {
+        if (canTraverseWater()) return true;
+        return this.env.isTerrestrialTerrainAt(nextX, nextY);
     }
 
-    private boolean tryMoveTo(double nx, double ny) {
-        if (!isTerrainStepAllowed(nx, ny)) return false;
-        if (collidesWithOtherEntitiesAt(nx, ny)) return false;
-        this.x = nx; this.y = ny;
+    private boolean tryMoveTo(double nextX, double nextY) {
+        if (!isTerrainStepAllowed(nextX, nextY)) return false;
+        if (collidesWithOtherEntitiesAt(nextX, nextY)) return false;
+        this.x = nextX;
+        this.y = nextY;
         return true;
     }
 
@@ -104,13 +115,16 @@ public abstract class Animal extends Entity {
         if (dx == 0 && dy == 0) return true;
         double len = Math.hypot(dx, dy);
         if (len < 1e-9) return true;
-        double nx = dx / len, ny = dy / len;
+        double nx = dx / len;
+        double ny = dy / len;
 
         if (tryMoveTo(this.x + dx, this.y + dy)) return true;
+
         for (double frac = 0.5; frac >= 0.125; frac *= 0.5) {
             double step = len * frac;
             if (tryMoveTo(this.x + nx * step, this.y + ny * step)) return true;
         }
+
         if (!canTraverseWater()) {
             if (tryMoveTo(this.x + dx, this.y)) return true;
             if (tryMoveTo(this.x, this.y + dy)) return true;
@@ -125,20 +139,27 @@ public abstract class Animal extends Entity {
 
     @Override
     public void update(Environment env) {
-        if (!isAlive() || this.isGrabbed) return;
+        if (!isAlive()) return;
+        if (this.isGrabbed) return;
 
         env.applySurvivalRules(this);
         this.updateStrategy(env);
 
         if (this.currentStrategy instanceof ScaredStrategy) {
-            if (this.targetFood instanceof Animal) ((Animal) this.targetFood).setGrabbed(false);
-            this.eatingTimer = 0; this.targetFood = null;
+            if (this.targetFood instanceof Animal) {
+                ((Animal) this.targetFood).setGrabbed(false);
+            }
+            this.eatingTimer = 0;
+            this.targetFood = null;
         }
 
         if (this.eatingTimer > 0) {
             if (targetFood == null || !targetFood.isAlive() || !this.isCloseEnoughToEat(targetFood)) {
-                if (this.targetFood instanceof Animal) ((Animal) this.targetFood).setGrabbed(false);
-                this.eatingTimer = 0; this.targetFood = null;
+                if (this.targetFood instanceof Animal) {
+                    ((Animal) this.targetFood).setGrabbed(false);
+                }
+                this.eatingTimer = 0;
+                this.targetFood = null;
             } else {
                 this.eatingTimer -= 30;
                 if (this.eatingTimer <= 0) this.finishEating();
@@ -149,36 +170,45 @@ public abstract class Animal extends Entity {
         if (currentStrategy != null) currentStrategy.executeAction(this, env);
 
         double half = size / 2.0;
-        if (this.x < half) this.x = half;
-        else if (this.x > env.getWidth() - half) this.x = env.getWidth() - half;
-        if (this.y < half) this.y = half;
-        else if (this.y > env.getHeight() - half) this.y = env.getHeight() - half;
+        if (this.getX() < half) this.x = half;
+        else if (this.getX() > env.getWidth() - half) this.x = env.getWidth() - half;
+        if (this.getY() < half) this.y = half;
+        else if (this.getY() > env.getHeight() - half) this.y = env.getHeight() - half;
     }
 
     public Vector2D getObstacleAvoidanceVector(double radarRadius) {
-        Vector2D avoid = new Vector2D(0, 0);
+        Vector2D avoidanceVector = new Vector2D(0, 0);
+        List<Entity> nearbyEntities = this.env.getEntitiesInRadius(this.x, this.y, radarRadius);
         Vector2D myPos = new Vector2D(this.x, this.y);
 
-        for (Entity other : this.env.getEntitiesInRadius(this.x, this.y, radarRadius)) {
+        for (Entity other : nearbyEntities) {
             if (other instanceof Tree) {
-                Vector2D push = myPos.subtract(new Vector2D(other.getX(), other.getY()));
-                double d = push.length();
-                if (d > 0) avoid = avoid.add(push.normalize().multiply(radarRadius / d));
+                Vector2D treePos = new Vector2D(other.getX(), other.getY());
+                Vector2D pushDir = myPos.subtract(treePos);
+                double distance = pushDir.length();
+                if (distance > 0) {
+                    double pushForce = radarRadius / distance;
+                    avoidanceVector = avoidanceVector.add(pushDir.normalize().multiply(pushForce));
+                }
             }
         }
 
-        if (!canTraverseWater())
-            avoid = avoid.add(this.env.getWaterAvoidanceVector(this.x, this.y, radarRadius)
-                                      .multiply(LAKE_STEERING_MULTIPLIER));
+        if (!canTraverseWater()) {
+            Vector2D waterAvoid = this.env.getWaterAvoidanceVector(this.x, this.y, radarRadius);
+            avoidanceVector = avoidanceVector.add(waterAvoid.multiply(LAKE_STEERING_MULTIPLIER));
+        }
 
-        double pushX = 0, pushY = 0, minD = 0.1;
-        if (this.x < radarRadius)                            pushX += radarRadius / Math.max(this.x, minD);
-        double dr = this.env.getWidth() - this.x;
-        if (dr < radarRadius)                                pushX -= radarRadius / Math.max(dr, minD);
-        if (this.y < radarRadius)                            pushY += radarRadius / Math.max(this.y, minD);
-        double db = this.env.getHeight() - this.y;
-        if (db < radarRadius)                                pushY -= radarRadius / Math.max(db, minD);
+        double pushX = 0, pushY = 0;
+        double minSafeDist = 0.1;
 
-        return avoid.add(new Vector2D(pushX, pushY));
+        if (this.x < radarRadius) pushX += radarRadius / Math.max(this.x, minSafeDist);
+        double distRight = this.env.getWidth() - this.x;
+        if (distRight < radarRadius) pushX -= radarRadius / Math.max(distRight, minSafeDist);
+        if (this.y < radarRadius) pushY += radarRadius / Math.max(this.y, minSafeDist);
+        double distBottom = this.env.getHeight() - this.y;
+        if (distBottom < radarRadius) pushY -= radarRadius / Math.max(distBottom, minSafeDist);
+
+        avoidanceVector = avoidanceVector.add(new Vector2D(pushX, pushY));
+        return avoidanceVector;
     }
 }
