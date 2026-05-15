@@ -13,7 +13,7 @@ public class PassiveStrategy implements SurvivalStrategy {
 
     private Vector2D currentDirection = new Vector2D(0, 0);
     private int framesRemaining = 0;
-    private int collisionStreak = 0;
+
 
     @Override
     public void executeAction(Animal animal, Environment env) {
@@ -38,18 +38,10 @@ public class PassiveStrategy implements SurvivalStrategy {
                         this.currentDirection.y * animal.getSpeed());
 
         if (!success && (currentDirection.x != 0 || currentDirection.y != 0)) {
-            collisionStreak++;
-            if (collisionStreak >= 4) {
-                collisionStreak = 0;
-                double angle = Math.random() * 2 * Math.PI;
-                currentDirection = new Vector2D(Math.cos(angle), Math.sin(angle));
-                framesRemaining = Math.min(framesRemaining, random.nextInt(20) + 15);
-            } else {
+            
                 currentDirection = new Vector2D(-currentDirection.y, currentDirection.x);
-            }
-        } else {
-            collisionStreak = 0;
-        }
+            
+        } 
 
         framesRemaining--;
     }

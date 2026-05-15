@@ -11,7 +11,7 @@ import java.util.List;
 public class ScaredStrategy implements SurvivalStrategy {
 
     private Vector2D currentDirection = new Vector2D(0, 0);
-    private int collisionStreak = 0;
+
 
     /** Làm mượt hướng chạy (0..1): càng cao càng bám nhanh hướng mới, càng thấp càng ít giật. */
     private static final double TURN_SMOOTHING = 0.22;
@@ -87,16 +87,8 @@ public class ScaredStrategy implements SurvivalStrategy {
                 animal.move(currentDirection.x * animal.getSpeed(), currentDirection.y * animal.getSpeed());
 
         if (!success) {
-            collisionStreak++;
-            if (collisionStreak >= 4) {
-                collisionStreak = 0;
-                double angle = Math.random() * 2 * Math.PI;
-                currentDirection = new Vector2D(Math.cos(angle), Math.sin(angle));
-            } else {
                 currentDirection = new Vector2D(-currentDirection.y, currentDirection.x);
-            }
-        } else {
-            collisionStreak = 0;
-        }
+         
+        } 
     }
 }
