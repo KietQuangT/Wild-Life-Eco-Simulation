@@ -10,7 +10,7 @@ public class ZoomCamera {
     
     // Đã xóa ZOOM_MIN tĩnh, chỉ giữ lại Max và Step
     public static final double ZOOM_MAX = 5.0;
-    public static final double ZOOM_STEP = 1.15;
+    public static final double ZOOM_STEP = 1.3;
 
     public void applyTransform(Graphics2D g2) {
         g2.translate(panX, panY);

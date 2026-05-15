@@ -1,9 +1,10 @@
 import java.awt.CardLayout;
-import java.awt.event.ActionEvent;
+import java.awt.Dimension;
+import java.awt.Toolkit;
 import java.awt.event.ActionListener;
-
 import javax.swing.JFrame;
 import javax.swing.JPanel;
+import javax.swing.SwingUtilities;
 
 import SimulationEngine.SimulationEngine;
 import UIandRender.BasicRenderer;
@@ -23,9 +24,16 @@ public class Main {
 
     public Main(int width, int height) {
         frame = new JFrame("Hệ Sinh Thái Hoang Dã");
-        frame.setSize(width, height);
+        frame.setUndecorated(true); 
+        
+        // 2. PHÓNG TO KÍN MÀN HÌNH
+        frame.setExtendedState(JFrame.MAXIMIZED_BOTH);
+        
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         frame.setLocationRelativeTo(null);
+        
+        // Cho phép phóng to tối đa cửa sổ khi khởi chạy
+        frame.setExtendedState(JFrame.MAXIMIZED_BOTH);
 
         cardLayout = new CardLayout();
         cardPanel = new JPanel(cardLayout);
@@ -39,83 +47,64 @@ public class Main {
         cardPanel.add(setupScreen, "SETUP");
         frame.add(cardPanel);
 
-        menuScreen.getStartButton().addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                cardLayout.show(cardPanel, "SETUP");
-            }
+        // Sự kiện chuyển từ Menu sang Setup
+        menuScreen.getStartButton().addActionListener(e -> cardLayout.show(cardPanel, "SETUP"));
+
+        // Sự kiện khi nhấn Enter từ màn hình Setup
+        setupScreen.getEnterButton().addActionListener(e -> {
+            double forest = setupScreen.getForestRatio();
+            double lake = setupScreen.getLakeRatio();
+            int rabbits = setupScreen.getRabbitCount();
+            int wolves = setupScreen.getWolfCount();
+            int trees = setupScreen.getTreeCount();
+            int grass = setupScreen.getGlassCount();
+            startGame(forest, lake, rabbits, wolves, trees, grass);
         });
 
-        setupScreen.getEnterButton().addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                double forestRatio = setupScreen.getForestRatio();
-                double lakeRatio = setupScreen.getLakeRatio();
-                int rabbits = setupScreen.getRabbitCount();
-                int wolves = setupScreen.getWolfCount();
-                int trees = setupScreen.getTreeCount();
-                int grass = setupScreen.getGlassCount();
-                startGame(forestRatio, lakeRatio, rabbits, wolves, trees, grass);
-            }
-        });
+        setupScreen.getReturnButton().addActionListener(e -> cardLayout.show(cardPanel, "MENU"));
+        menuScreen.getExitButton().addActionListener(e -> System.exit(0));
 
-        setupScreen.getReturnButton().addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                cardLayout.show(cardPanel, "MENU");
-            }
-        });
-
-        menuScreen.getExitButton().addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                System.exit(0);
-            }
-        });
-
-        gameScreen.setOnReturnToMenu(new Runnable() {
-            @Override
-            public void run() {
-                cardLayout.show(cardPanel, "MENU");
-                if (engine != null) {
-                    engine.stopEngine();
-                    engine = null;
-                }
-            }
+        gameScreen.setOnReturnToMenu(() -> {
+            cardLayout.show(cardPanel, "MENU");
+            stopEngine();
         });
 
         cardLayout.show(cardPanel, "MENU");
         frame.setVisible(true);
+
+        // Callback cho việc tạm dừng game
         gameScreen.setPauseCallbacks(
-                () -> {
-                    if (engine != null) {
-                        engine.setPaused(true);
-                    }
-                },
-                () -> {
-                    if (engine != null) {
-                        engine.setPaused(false);
-                    }
-                });
+            () -> { if (engine != null) engine.setPaused(true); },
+            () -> { if (engine != null) engine.setPaused(false); }
+        );
     }
 
     private void startGame(double forest, double lake, int rabbits, int wolves, int trees, int grass) {
+        stopEngine();
+        cardLayout.show(cardPanel, "GAME");
+
+        // ĐỌC KÍCH THƯỚC MÀN HÌNH HỆ THỐNG (Window Screen Size)
+        Dimension screenSize = Toolkit.getDefaultToolkit().getScreenSize();
+        final int winW = screenSize.width;
+        final int winH = screenSize.height;
+
+        System.out.println("Bắt đầu Game với Map hệ thống: " + winW + "x" + winH);
+
+        // Khởi tạo luồng Engine mới
+        new Thread(() -> {
+            engine = new SimulationEngine(gameScreen, winW, winH, forest, lake, rabbits, wolves, trees, grass);
+            engine.gameLoop();
+        }).start();
+    }
+
+    private void stopEngine() {
         if (engine != null) {
             engine.stopEngine();
             engine = null;
         }
-        cardLayout.show(cardPanel, "GAME");
-
-        new Thread(new Runnable() {
-            @Override
-            public void run() {
-                engine = new SimulationEngine(gameScreen, forest, lake, rabbits, wolves, trees, grass);
-                engine.gameLoop();
-            }
-        }).start();
     }
 
     public static void main(String[] args) {
-        new Main(800, 600);
+        SwingUtilities.invokeLater(() -> new Main(1280, 720));
     }
 }

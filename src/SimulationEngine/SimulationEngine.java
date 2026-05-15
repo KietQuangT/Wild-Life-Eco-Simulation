@@ -17,18 +17,24 @@ public class SimulationEngine {
     private boolean isPaused = false;
     private int grassRespawnTimerMs = 0;
     private final int targetGrassCount;
-    // Khởi tạo delay lần đầu tiên random từ 5s - 8s (5000ms - 8000ms)
     private int nextGrassRespawnDelayMs = 5000 + (int) (Math.random() * 3000);
+
     public void setPaused(boolean paused) {
         this.isPaused = paused;
     }
 
-    public SimulationEngine(IRenderer currentRenderer, double forestRatio, double lakeRatio, int numRabbits,
-            int numWolves, int numTrees, int numGrass) {
-        env = new Map(1500, 800, forestRatio / 100, lakeRatio / 100);
+    // Constructor nhận kích thước bản đồ linh hoạt
+    public SimulationEngine(IRenderer currentRenderer, int mapWidth, int mapHeight, 
+                            double forestRatio, double lakeRatio, int numRabbits,
+                            int numWolves, int numTrees, int numGrass) {
+        
+        // Tạo môi trường với kích thước hệ thống truyền từ Main vào
+        env = new Map(mapWidth, mapHeight, forestRatio / 100.0, lakeRatio / 100.0);
+        
         this.renderer = currentRenderer;
         this.targetGrassCount = numGrass;
-        // Sinh sản ngẫu nhiên với thuật toán an toàn
+
+        // Sinh sản các thực thể ban đầu
         spawnRandom(numRabbits, (x, y) -> new Rabbit(x, y, env), true);
         spawnRandom(numWolves, (x, y) -> new Wolf(x, y, env), true);
         spawnRandom(numTrees, (x, y) -> new Tree(x, y, env), true);
@@ -37,37 +43,26 @@ public class SimulationEngine {
 
     public void gameLoop() {
         while (isRunning) {
-            
-            // 1. CHỈ CẬP NHẬT LOGIC KHI KHÔNG BỊ TẠM DỪNG
-        	if (!isPaused) {
-        		env.getClock().update();
+            if (!isPaused) {
+                env.getClock().update();
                 List<Entity> list = env.getEntities();
                 
-                // Cập nhật trạng thái từng thực thể
+                // Cập nhật logic từng thực thể
                 for (int i = list.size() - 1; i >= 0; i--) {
                     list.get(i).update(env);
                 }
 
-                // ==========================================
-                // ĐÂY LÀ DÒNG CODE QUAN TRỌNG NHẤT CẦN THÊM VÀO! 👇
-                // Dọn dẹp tất cả các Entity đã chết (Cỏ bị ăn, thú bị cắn) khỏi Map
-                // ==========================================
+                // Dọn dẹp xác sinh vật đã chết
                 list.removeIf(e -> !e.isAlive());
 
-                // ==========================================
-                // LOGIC CỎ MỌC TỪ TỪ (RANDOM 5 - 8 GIÂY)
-                // ==========================================
-                int currentGlassCount = 0;
-                // Bây giờ trong list chỉ còn toàn những cây cỏ ĐANG SỐNG
+                // Logic hồi phục tài nguyên (Cỏ)
+                int currentGrassCount = 0;
                 for (Entity e : list) {
-                    if (e instanceof Grass) {
-                        currentGlassCount++;
-                    }
+                    if (e instanceof Grass) currentGrassCount++;
                 }
 
-                if (currentGlassCount < targetGrassCount) {
+                if (currentGrassCount < targetGrassCount) {
                     grassRespawnTimerMs += 30;
-
                     if (grassRespawnTimerMs >= nextGrassRespawnDelayMs) {
                         spawnRandom(1, (x, y) -> new Grass(x, y, env), true);
                         grassRespawnTimerMs = 0;
@@ -75,12 +70,12 @@ public class SimulationEngine {
                     }
                 }
             }
-            // 2. LUÔN LUÔN VẼ (Dù game có đang Pause thì vẫn phải vẽ)
+            
+            // Luôn vẽ lại giao diện
             renderer.drawMap(env);
             renderer.drawEntities(env.getEntities());
             renderer.updateFrame();
 
-            // 3. LUÔN LUÔN SLEEP ĐỂ KHÔNG CHÁY CPU
             try {
                 Thread.sleep(30); 
             } catch (InterruptedException e) {
@@ -89,84 +84,40 @@ public class SimulationEngine {
         }
     }
 
-    // =========================================================================
-    // HỆ THỐNG SPAWN AN TOÀN CHỐNG KẸT
-    // =========================================================================
-
-    // Hàm Mắt Thần: Quét xem tọa độ (x,y) dự tính có bị đè lên con nào đã đẻ trước đó không
     private boolean isValidSpawnSpot(double x, double y, int newSize) {
         for (Entity e : env.getEntities()) {
             double dx = x - e.getX();
             double dy = y - e.getY();
             double distance = Math.sqrt(dx * dx + dy * dy);
-            
-            // Khoảng cách an toàn = Bán kính con mới + Bán kính con cũ + 2 pixel nhô ra cho thoáng
             double safeDistance = (newSize / 2.0) + (e.getSize() / 2.0) + 2;
-            
-            if (distance < safeDistance) {
-                return false; // Bị đè lên con khác rồi!
-            }
+            if (distance < safeDistance) return false;
         }
-        return true; // Chỗ này trống trải, an toàn!
+        return true;
     }
 
-    // Hàm Spawn chính
     private void spawnRandom(int count, BiFunction<Double, Double, Entity> entityFactory, boolean targetOnLand) {
-        
-        // Tính toán diện tích khả dụng
-        double requiredArea = targetOnLand ? (1 - env.getPercentLake()) * env.getTotalArea() 
-                                           : env.getPercentLake() * env.getTotalArea();
+        Entity dummy = entityFactory.apply(0.0, 0.0);
+        int size = dummy.getSize(); 
+        int radius = size / 2;
 
-        if (requiredArea >= count) {
-            
-            // --- THỦ THUẬT LẤY SIZE ĐỘNG ---
-            // Tạo một con "nháp" ở toạ độ (0,0) tạm thời để đo kích thước
-            Entity dummy = entityFactory.apply(0.0, 0.0);
-            int size = dummy.getSize(); 
-            int radius = size / 2;
-            // -------------------------------
+        for (int i = 0; i < count; i++) {
+            boolean validSpot = false;
+            int attempts = 0;
+            while (!validSpot && attempts < 100) {
+                double randX = radius + Math.random() * (env.getWidth() - size);
+                double randY = radius + Math.random() * (env.getHeight() - size);
 
-            for (int i = 0; i < count; i++) {
-                double randX = 0;
-                double randY = 0;
-                boolean validSpot = false;
-                int attempts = 0; // Bộ đếm chống treo máy (Infinite Loop)
-
-                // Cố gắng tìm chỗ trống (tối đa 100 lần thử cho mỗi con)
-                while (!validSpot && attempts < 100) {
-                    randX = radius + Math.random() * (env.getWidth() - size);
-                    randY = radius + Math.random() * (env.getHeight() - size);
-
-                    // Kiểm tra ĐIỀU KIỆN 1: Có đúng loại địa hình (Đất/Nước) không?
-                    boolean correctTerrain = (env.onLand((int) randX, (int) randY) == targetOnLand);
-                    
-                    // Kiểm tra ĐIỀU KIỆN 2: Có bị đè lên con nào không?
-                    boolean noOverlap = false;
-                    if (correctTerrain) { // Chỉ kiểm tra đè khi địa hình đã đúng để tiết kiệm CPU
-                        noOverlap = isValidSpawnSpot(randX, randY, size);
-                    }
-
-                    // Nếu thỏa mãn cả 2 điều kiện -> Chốt tọa độ!
-                    if (correctTerrain && noOverlap) {
+                if (env.onLand((int) randX, (int) randY) == targetOnLand) {
+                    if (isValidSpawnSpot(randX, randY, size)) {
+                        env.spawnEntity(entityFactory.apply(randX, randY));
                         validSpot = true;
-                    } else {
-                        attempts++; // Tìm thất bại, thử lại lần nữa
                     }
                 }
-
-                // Có tọa độ chuẩn rồi thì đẻ thật và ném vào môi trường
-                if (validSpot) {
-                    Entity newEntity = entityFactory.apply(randX, randY);
-                    env.spawnEntity(newEntity);
-                } else {
-                    // Nếu tìm 100 lần vẫn không ra chỗ trống (Map quá chật)
-                    System.err.println("Bản đồ quá chật! Không tìm được chỗ trống cho sinh vật thứ " + (i + 1));
-                }
+                attempts++;
             }
         }
     }
 
-    // Hàm gọi khi muốn dọn dẹp Engine
     public void stopEngine() {
         this.isRunning = false;
     }
