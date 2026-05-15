@@ -1,4 +1,5 @@
-package Entity;
+package Entity.Plant;
+import Entity.Entity;
 import Environment.Environment;
 public abstract class Plant extends Entity {
 	protected int growthRate;

@@ -1,10 +1,12 @@
-package Entity;
+package Entity.Animal;
 
 import Environment.Environment;
 import SurvivalStrategy.HunterStrategy;
 import SurvivalStrategy.PassiveStrategy;
 
 import java.util.List;
+
+import Entity.Entity;
 
 public abstract class Carnivore extends Animal {
 

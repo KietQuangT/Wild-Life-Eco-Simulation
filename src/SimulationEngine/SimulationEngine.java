@@ -5,6 +5,12 @@ import java.util.function.BiFunction;
 import java.util.List;
 import UIandRender.*;
 import Entity.*;
+import Entity.Animal.Fish;
+import Entity.Animal.Rabbit;
+import Entity.Animal.Wolf;
+import Entity.Plant.Alga;
+import Entity.Plant.Grass;
+import Entity.Plant.Tree;
 
 public class SimulationEngine {
     private Environment env;

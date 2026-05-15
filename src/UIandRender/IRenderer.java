@@ -1,7 +1,8 @@
 package UIandRender;
 import java.util.List;
-import Environment.Environment;
+
 import Entity.Entity;
+import Environment.Environment;
 public interface IRenderer {
 	void drawMap(Environment env);
     

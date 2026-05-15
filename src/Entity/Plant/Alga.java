@@ -1,4 +1,4 @@
-package Entity;
+package Entity.Plant;
 import java.awt.Color;
 
 import Environment.Environment;

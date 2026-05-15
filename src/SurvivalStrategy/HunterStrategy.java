@@ -1,7 +1,7 @@
 package SurvivalStrategy;
 
-import Entity.Animal;
 import Entity.Entity;
+import Entity.Animal.Animal;
 import Environment.Environment;
 import Vector2D.Vector2D;
 

@@ -1,7 +1,7 @@
 package Environment;
 
-import Entity.Animal;
 import Entity.Entity;
+import Entity.Animal.Animal;
 import Vector2D.Vector2D;
 import java.util.ArrayList;
 import java.util.List;

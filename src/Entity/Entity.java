@@ -1,4 +1,5 @@
 package Entity;
+
 import java.awt.Color;
 
 import Environment.Environment;

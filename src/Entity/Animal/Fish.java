@@ -1,6 +1,7 @@
-package Entity;
+package Entity.Animal;
 import java.awt.Color;
 
+import Entity.Entity;
 import Environment.Environment;
 import SurvivalStrategy.PassiveStrategy;
 import Vector2D.Vector2D;
