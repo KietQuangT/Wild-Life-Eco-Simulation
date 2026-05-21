@@ -1,15 +1,41 @@
 package UIandRender;
 
-import javax.swing.*;
-import java.awt.*;
-import java.awt.event.*;
+import java.awt.BasicStroke;
+import java.awt.Color;
+import java.awt.Cursor;
+import java.awt.Dialog;
+import java.awt.Font;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.Insets;
+import java.awt.Point;
+import java.awt.RenderingHints;
+import java.awt.Window;
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.awt.event.MouseMotionAdapter;
 import java.awt.geom.AffineTransform;
 import java.util.List;
-import Environment.*;
-import Entity.*;
+
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
+import javax.swing.JDialog;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.SwingConstants;
+import javax.swing.SwingUtilities;
+
+import Entity.Entity;
 import Entity.Animal.Carnivore;
+import Entity.Animal.Fish;
 import Entity.Animal.Herbivore;
 import Entity.Plant.Plant;
+import Environment.Environment;
+import Environment.Map;
 
 public class BasicRenderer extends JPanel implements IRenderer {
     private Environment currentEnv;
@@ -203,6 +229,7 @@ public class BasicRenderer extends JPanel implements IRenderer {
                 if (e instanceof Herbivore) g2.fillOval(ex - r, ey - r, e.getSize(), e.getSize());
                 else if (e instanceof Carnivore) g2.fillRect(ex - r, ey - r, e.getSize(), e.getSize());
                 else if (e instanceof Plant) g2.fillOval(ex - r, ey - r, e.getSize(), e.getSize());
+                else if (e instanceof Fish) g2.fillOval(ex-r,ey-r,e.getSize(),e.getSize());
             }
         }
 

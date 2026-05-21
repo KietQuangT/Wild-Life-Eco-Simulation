@@ -12,7 +12,6 @@ public class ScaredStrategy implements SurvivalStrategy {
 
     private Vector2D currentDirection = new Vector2D(0, 0);
 
-
     /** Làm mượt hướng chạy (0..1): càng cao càng bám nhanh hướng mới, càng thấp càng ít giật. */
     private static final double TURN_SMOOTHING = 0.22;
 

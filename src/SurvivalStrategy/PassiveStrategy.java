@@ -14,7 +14,6 @@ public class PassiveStrategy implements SurvivalStrategy {
     private Vector2D currentDirection = new Vector2D(0, 0);
     private int framesRemaining = 0;
 
-
     @Override
     public void executeAction(Animal animal, Environment env) {
         if (animal.isEatingInProgress()) {

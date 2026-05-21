@@ -26,6 +26,7 @@ public abstract class Animal extends Entity {
     protected int timeEat = 5000;
     protected Entity targetFood = null;
     protected boolean isGrabbed = false;
+    /** Lực steering từ hồ: nhân thêm so với đóng góp tránh cây (cùng radar). Giá trị 2 = mạnh gấp đôi phần nước thuần so với một cây tương đương. */
 
     private static final double LAKE_STEERING_MULTIPLIER = 1.0;
 
@@ -33,6 +34,10 @@ public abstract class Animal extends Entity {
         super(x, y, env);
     }
 
+    /**
+     * Terrestrial animals ({@code false} by default) cannot enter lake tiles.
+     * Override to {@code true} for aquatic or amphibious species.
+     */
     protected boolean canTraverseWater() {
         return false;
     }

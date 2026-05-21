@@ -34,6 +34,8 @@ public class Setup extends JPanel {
     private JSpinner wolfSpinner;
     private JSpinner treeSpinner;
     private JSpinner grassSpinner;
+    private JSpinner fishSpinner;
+    private JSpinner algaSpinner;
 
     private JButton defaultButton;
     private JButton enterButton;
@@ -88,6 +90,8 @@ public class Setup extends JPanel {
         wolfSpinner = new JSpinner(new SpinnerNumberModel(5, 0, 100, 1));
         treeSpinner = new JSpinner(new SpinnerNumberModel(7, 0, 100, 1));
         grassSpinner =new JSpinner(new SpinnerNumberModel(15,0,100,1));
+        fishSpinner  = new JSpinner(new SpinnerNumberModel(5, 0, 100, 1));
+        algaSpinner  = new JSpinner(new SpinnerNumberModel(10, 0, 200, 1));
         defaultButton = new JButton("As Defaults");
         enterButton = new JButton("Enter");
         returnButton=new JButton("Return");
@@ -109,6 +113,8 @@ public class Setup extends JPanel {
         addLabelAndComponent("Wolf Count:", wolfSpinner, gbc, font, textColor, row++);
         addLabelAndComponent("Tree Count:", treeSpinner, gbc, font, textColor, row++);
         addLabelAndComponent("Grass Count:",grassSpinner,gbc,font,textColor,row++);
+        addLabelAndComponent("Fish Count:", fishSpinner, gbc, font, textColor, row++);
+        addLabelAndComponent("Alga Count:", algaSpinner, gbc, font, textColor, row++);
         // Nút bấm
         gbc.gridy = row;
         gbc.gridx = 0;
@@ -126,6 +132,9 @@ public class Setup extends JPanel {
                 rabbitSpinner.setValue(10);
                 wolfSpinner.setValue(5);
                 treeSpinner.setValue(20);
+                grassSpinner.setValue(15);
+                fishSpinner.setValue(5);
+                algaSpinner.setValue(10);
                 updateMeadowLabel(); // Cập nhật lại chữ khi bấm mặc định
             }
         });
@@ -182,4 +191,6 @@ public class Setup extends JPanel {
     public int getWolfCount() { return (int) wolfSpinner.getValue(); }
     public int getTreeCount() { return (int) treeSpinner.getValue(); }
     public int getGlassCount() {return (int) grassSpinner.getValue(); }
+    public int getFishCount()  { return (int) fishSpinner.getValue(); }
+    public int getAlgaCount()  { return (int) algaSpinner.getValue(); }
 }

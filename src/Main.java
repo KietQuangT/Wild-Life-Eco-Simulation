@@ -1,7 +1,7 @@
 import java.awt.CardLayout;
 import java.awt.Dimension;
 import java.awt.Toolkit;
-import java.awt.event.ActionListener;
+
 import javax.swing.JFrame;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
@@ -58,7 +58,9 @@ public class Main {
             int wolves = setupScreen.getWolfCount();
             int trees = setupScreen.getTreeCount();
             int grass = setupScreen.getGlassCount();
-            startGame(forest, lake, rabbits, wolves, trees, grass);
+            int fish=setupScreen.getFishCount();
+            int alga=setupScreen.getAlgaCount();
+            startGame(forest, lake, rabbits, wolves, trees, grass,fish,alga);
         });
 
         setupScreen.getReturnButton().addActionListener(e -> cardLayout.show(cardPanel, "MENU"));
@@ -79,7 +81,7 @@ public class Main {
         );
     }
 
-    private void startGame(double forest, double lake, int rabbits, int wolves, int trees, int grass) {
+    private void startGame(double forest, double lake, int rabbits, int wolves, int trees, int grass,int fish,int alga) {
         stopEngine();
         cardLayout.show(cardPanel, "GAME");
 
@@ -92,7 +94,7 @@ public class Main {
 
         // Khởi tạo luồng Engine mới
         new Thread(() -> {
-            engine = new SimulationEngine(gameScreen, winW, winH, forest, lake, rabbits, wolves, trees, grass);
+            engine = new SimulationEngine(gameScreen, winW, winH, forest, lake, rabbits, wolves, trees, grass, fish,alga);
             engine.gameLoop();
         }).start();
     }
