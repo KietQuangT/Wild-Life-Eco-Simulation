@@ -30,18 +30,15 @@ public class PassiveStrategy implements SurvivalStrategy {
                 framesRemaining = random.nextInt(30) + 30;
             }
         }
+        boolean success = animal.move(
+                this.currentDirection.x * animal.getSpeed(),
+                this.currentDirection.y * animal.getSpeed());
 
-        boolean success =
-                animal.move(
-                        this.currentDirection.x * animal.getSpeed(),
-                        this.currentDirection.y * animal.getSpeed());
-
+        // Nếu di chuyển thất bại (đâm tường), ép nó đổi hướng ngẫu nhiên ở frame tiếp theo
         if (!success && (currentDirection.x != 0 || currentDirection.y != 0)) {
-            
-                currentDirection = new Vector2D(-currentDirection.y, currentDirection.x);
-            
-        } 
-
-        framesRemaining--;
+        		framesRemaining = 0; // Reset lại bộ đếm để lọt vào lệnh if trên cùng ở frame sau
+        } else {
+        		framesRemaining--; // Chỉ giảm biến đếm nếu đi thành công hoặc đang đứng im
+        }
     }
 }
