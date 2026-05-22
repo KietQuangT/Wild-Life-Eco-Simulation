@@ -4,6 +4,7 @@ import java.util.List;
 
 import Entity.Entity;
 import Entity.Plant.Grass;
+import Entity.Plant.Stone;
 import Entity.Plant.Tree;
 import Environment.Environment;
 import SurvivalStrategy.ScaredStrategy;
@@ -187,9 +188,9 @@ public abstract class Animal extends Entity {
         Vector2D myPos = new Vector2D(this.x, this.y);
 
         for (Entity other : nearbyEntities) {
-            if (other instanceof Tree) {
-                Vector2D treePos = new Vector2D(other.getX(), other.getY());
-                Vector2D pushDir = myPos.subtract(treePos);
+            if (other instanceof Tree || other instanceof Stone) {
+                Vector2D obstaclePos = new Vector2D(other.getX(), other.getY());
+                Vector2D pushDir = myPos.subtract(obstaclePos);
                 double distance = pushDir.length();
                 if (distance > 0) {
                     double pushForce = radarRadius / distance;

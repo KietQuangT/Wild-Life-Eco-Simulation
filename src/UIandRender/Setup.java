@@ -36,6 +36,7 @@ public class Setup extends JPanel {
     private JSpinner grassSpinner;
     private JSpinner fishSpinner;
     private JSpinner algaSpinner;
+    private JSpinner stoneSpinner;
 
     private JButton defaultButton;
     private JButton enterButton;
@@ -92,6 +93,7 @@ public class Setup extends JPanel {
         grassSpinner =new JSpinner(new SpinnerNumberModel(15,0,100,1));
         fishSpinner  = new JSpinner(new SpinnerNumberModel(5, 0, 100, 1));
         algaSpinner  = new JSpinner(new SpinnerNumberModel(10, 0, 200, 1));
+        stoneSpinner = new JSpinner(new SpinnerNumberModel(8, 0, 100, 1));
         defaultButton = new JButton("As Defaults");
         enterButton = new JButton("Enter");
         returnButton=new JButton("Return");
@@ -115,6 +117,7 @@ public class Setup extends JPanel {
         addLabelAndComponent("Grass Count:",grassSpinner,gbc,font,textColor,row++);
         addLabelAndComponent("Fish Count:", fishSpinner, gbc, font, textColor, row++);
         addLabelAndComponent("Alga Count:", algaSpinner, gbc, font, textColor, row++);
+        addLabelAndComponent("Stone Count:", stoneSpinner, gbc, font, textColor, row++);
         // Nút bấm
         gbc.gridy = row;
         gbc.gridx = 0;
@@ -135,6 +138,7 @@ public class Setup extends JPanel {
                 grassSpinner.setValue(15);
                 fishSpinner.setValue(5);
                 algaSpinner.setValue(10);
+                stoneSpinner.setValue(8);
                 updateMeadowLabel(); // Cập nhật lại chữ khi bấm mặc định
             }
         });
@@ -193,4 +197,5 @@ public class Setup extends JPanel {
     public int getGlassCount() {return (int) grassSpinner.getValue(); }
     public int getFishCount()  { return (int) fishSpinner.getValue(); }
     public int getAlgaCount()  { return (int) algaSpinner.getValue(); }
+    public int getStoneCount() { return (int) stoneSpinner.getValue(); }
 }
