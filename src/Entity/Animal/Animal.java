@@ -42,6 +42,10 @@ public abstract class Animal extends Entity {
         return false;
     }
 
+    public boolean isThreat() {
+        return false;
+    }
+
     public boolean isGrabbed() { return isGrabbed; }
     public void setGrabbed(boolean grabbed) { this.isGrabbed = grabbed; }
 
@@ -90,6 +94,13 @@ public abstract class Animal extends Entity {
         List<Entity> allEntities = this.env.getEntities();
         for (Entity other : allEntities) {
             if (this == other || !other.isAlive()) continue;
+            if (this instanceof Elephant) {
+                // Voi ưu tiên di chuyển — bỏ qua va chạm với mọi Animal khác
+                // Kẻ khác phải tự né khi thấy voi qua ScaredStrategy
+                if (other instanceof Animal) {
+                    continue;
+                }
+            }
             if (this instanceof Carnivore && other instanceof Herbivore) continue;
             if (this instanceof Herbivore && other instanceof Grass) continue;
             if (this.getClass() == other.getClass()) continue;

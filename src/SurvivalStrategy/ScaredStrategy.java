@@ -3,6 +3,7 @@ package SurvivalStrategy;
 import Entity.Entity;
 import Entity.Animal.Animal;
 import Entity.Animal.Carnivore;
+import Entity.Animal.Elephant;
 import Environment.Environment;
 import Vector2D.Vector2D;
 
@@ -31,6 +32,13 @@ public class ScaredStrategy implements SurvivalStrategy {
                     continue;
                 }
 
+                if (!(entity instanceof Animal) || !((Animal) entity).isThreat()) {
+                    continue;
+                }
+                // Voi không sợ voi
+                if (animal instanceof Elephant && entity instanceof Elephant) {
+                    continue;
+                }
                 Vector2D predatorPos = new Vector2D(entity.getX(), entity.getY());
                 Vector2D pushAway = myPos.subtract(predatorPos);
                 double distance = pushAway.length();

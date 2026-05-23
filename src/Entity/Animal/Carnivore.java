@@ -47,7 +47,7 @@ public abstract class Carnivore extends Animal {
 
         if (inVision != null && !inVision.isEmpty()) {
             for (Entity e : inVision) {
-                if (e != this && e instanceof Herbivore && e.isAlive()) {
+                if (e != this && e instanceof Herbivore && !(e instanceof Elephant) && e.isAlive()) {
                     seePrey = true;
                     break;
                 }
@@ -67,7 +67,11 @@ public abstract class Carnivore extends Animal {
 
     @Override
     public boolean canEat(Entity food) {
-        return food instanceof Herbivore;
+        return food instanceof Herbivore && !(food instanceof Elephant);
+    }
+    @Override
+    public boolean isThreat() {
+        return true;
     }
 }
 

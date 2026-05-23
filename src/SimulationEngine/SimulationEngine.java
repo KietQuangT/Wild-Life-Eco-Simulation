@@ -5,6 +5,7 @@ import java.util.function.BiFunction;
 import java.util.List;
 import UIandRender.*;
 import Entity.*;
+import Entity.Animal.Elephant;
 import Entity.Animal.Fish;
 import Entity.Animal.Rabbit;
 import Entity.Animal.Wolf;
@@ -26,7 +27,7 @@ public class SimulationEngine {
     }
 
     public SimulationEngine(IRenderer currentRenderer,int Weight,int Height, double forestRatio, double lakeRatio, int numRabbits,
-            int numWolves, int numTrees, int numGrass, int numFish, int numAlga) {
+            int numWolves, int numTrees, int numGrass, int numFish, int numAlga, int numElephants) {
         env = new Map(Weight, Height, forestRatio / 100, lakeRatio / 100);
         this.renderer = currentRenderer;
         this.targetGrassCount = numGrass;
@@ -37,6 +38,7 @@ public class SimulationEngine {
         spawnRandom(targetGrassCount, (x, y) -> new Grass(x, y, env), true);
         spawnRandom(numFish, (x, y) -> new Fish(x, y, env), false);
         spawnRandom(numAlga, (x, y) -> new Alga(x, y, env), false);
+        spawnRandom(numElephants, (x, y) -> new Elephant(x, y, env), true);
     }
 
     public void gameLoop() {
