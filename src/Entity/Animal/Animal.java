@@ -91,6 +91,7 @@ public abstract class Animal extends Entity {
         List<Entity> allEntities = this.env.getEntities();
         for (Entity other : allEntities) {
             if (this == other || !other.isAlive()) continue;
+            if (other instanceof Tree && !((Tree) other).isSolidObstacle()) continue;
             if (this instanceof Carnivore && other instanceof Herbivore) continue;
             if (this instanceof Herbivore && other instanceof Grass) continue;
             if (this.getClass() == other.getClass()) continue;
@@ -189,6 +190,7 @@ public abstract class Animal extends Entity {
 
         for (Entity other : nearbyEntities) {
             if (other instanceof Tree || other instanceof Stone) {
+                if (other instanceof Tree && !((Tree) other).isSolidObstacle()) continue;
                 Vector2D obstaclePos = new Vector2D(other.getX(), other.getY());
                 Vector2D pushDir = myPos.subtract(obstaclePos);
                 double distance = pushDir.length();
