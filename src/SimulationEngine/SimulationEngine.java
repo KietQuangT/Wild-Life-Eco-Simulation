@@ -11,7 +11,7 @@ import Entity.Animal.Wolf;
 import Entity.Plant.Alga;
 import Entity.Plant.Grass;
 import Entity.Plant.Stone;
-import Entity.Plant.Tree;
+import Entity.Plant.SeedlingTree;
 
 public class SimulationEngine {
     private Environment env;
@@ -34,7 +34,7 @@ public class SimulationEngine {
         // Sinh sản ngẫu nhiên với thuật toán an toàn
         spawnRandom(numRabbits, (x, y) -> new Rabbit(x, y, env), true);
         spawnRandom(numWolves, (x, y) -> new Wolf(x, y, env), true);
-        spawnRandom(numTrees, (x, y) -> new Tree(x, y, env), true);
+        spawnRandom(numTrees, (x, y) -> new SeedlingTree(x, y, env), true);
         spawnRandom(targetGrassCount, (x, y) -> new Grass(x, y, env), true);
         spawnRandom(numFish, (x, y) -> new Fish(x, y, env), false);
         spawnRandom(numAlga, (x, y) -> new Alga(x, y, env), false);
