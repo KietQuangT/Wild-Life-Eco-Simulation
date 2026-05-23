@@ -96,6 +96,7 @@ public class Main {
         // Khởi tạo luồng Engine mới
         new Thread(() -> {
             engine = new SimulationEngine(gameScreen, winW, winH, forest, lake, rabbits, wolves, trees, grass, fish,alga,stones);
+            gameScreen.setEngine(engine);
             engine.gameLoop();
         }).start();
     }
@@ -104,6 +105,7 @@ public class Main {
         if (engine != null) {
             engine.stopEngine();
             engine = null;
+            gameScreen.setEngine(null);
         }
     }
 

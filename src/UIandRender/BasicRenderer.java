@@ -34,8 +34,11 @@ import Entity.Animal.Carnivore;
 import Entity.Animal.Fish;
 import Entity.Animal.Herbivore;
 import Entity.Plant.Plant;
+import Entity.Plant.SeedlingTree;
+import Entity.Plant.Stone;
 import Environment.Environment;
 import Environment.Map;
+import SimulationEngine.SimulationEngine;
 
 public class BasicRenderer extends JPanel implements IRenderer {
     private Environment currentEnv;
@@ -60,6 +63,15 @@ public class BasicRenderer extends JPanel implements IRenderer {
     private JButton btnZoomIn, btnZoomOut;
     private static final Color HIGHLIGHT_RING = new Color(255, 220, 50, 200);
 
+    // --- Spawn Mode ---
+    private enum SpawnMode { NONE, SEEDLING, STONE }
+    private SpawnMode spawnMode = SpawnMode.NONE;
+    private SimulationEngine engine; // tham chiếu để gọi spawnEntityAt
+    private JButton btnSpawnSeedling, btnSpawnStone;
+    // Màu nút khi active / inactive
+    private static final Color BTN_ACTIVE   = new Color(80, 200, 100);
+    private static final Color BTN_INACTIVE = new Color(50, 55, 65);
+
     public BasicRenderer() {
         this.setLayout(null);
 
@@ -83,6 +95,18 @@ public class BasicRenderer extends JPanel implements IRenderer {
         btnZoomOut.addActionListener(e -> smartZoom(1.0 / ZoomCamera.ZOOM_STEP));
         this.add(btnZoomOut);
 
+        // Nút Spawn Seedling (🌱)
+        btnSpawnSeedling = makeZoomButton("\uD83C\uDF31", 180, 10);
+        btnSpawnSeedling.setToolTipText("Spawn mầm cây (click phải lên bản đồ)");
+        btnSpawnSeedling.addActionListener(e -> toggleSpawnMode(SpawnMode.SEEDLING));
+        this.add(btnSpawnSeedling);
+
+        // Nút Spawn Stone (🪨)
+        btnSpawnStone = makeZoomButton("\uD83E\uDEA8", 230, 10);
+        btnSpawnStone.setToolTipText("Spawn đá (click phải lên bản đồ)");
+        btnSpawnStone.addActionListener(e -> toggleSpawnMode(SpawnMode.STONE));
+        this.add(btnSpawnStone);
+
         // Zoom bằng con lăn chuột
         this.addMouseWheelListener(e -> {
             double factor = (e.getWheelRotation() < 0) ? ZoomCamera.ZOOM_STEP : 1.0 / ZoomCamera.ZOOM_STEP;
@@ -98,14 +122,19 @@ public class BasicRenderer extends JPanel implements IRenderer {
                     panDragStart = e.getPoint();
                     isDragging = false;
                 } else if (SwingUtilities.isRightMouseButton(e)) {
-                    // Nhấn giữ chuột phải để xem nhanh (Peek)
-                    savedSelectedEntity = selectedEntity;
-                    savedSidebarVisible = sidebarVisible;
-                    Entity hit = findEntityAt(e.getX(), e.getY());
-                    if (hit != null) {
-                        selectedEntity = hit;
-                        sidebarVisible = true;
-                        repaint();
+                    if (spawnMode != SpawnMode.NONE) {
+                        // --- CHẾ ĐỘ SPAWN: đặt entity tại vị trí click phải ---
+                        handleSpawnClick(e.getX(), e.getY());
+                    } else {
+                        // Nhấn giữ chuột phải để xem nhanh (Peek)
+                        savedSelectedEntity = selectedEntity;
+                        savedSidebarVisible = sidebarVisible;
+                        Entity hit = findEntityAt(e.getX(), e.getY());
+                        if (hit != null) {
+                            selectedEntity = hit;
+                            sidebarVisible = true;
+                            repaint();
+                        }
                     }
                 }
             }
@@ -117,10 +146,12 @@ public class BasicRenderer extends JPanel implements IRenderer {
                     if (!isDragging) handleLeftClick(e.getX(), e.getY());
                     isDragging = false; 
                 } else if (SwingUtilities.isRightMouseButton(e)) {
-                    // Thả chuột phải trả lại trạng thái cũ
-                    selectedEntity = savedSelectedEntity;
-                    sidebarVisible = savedSidebarVisible;
-                    repaint();
+                    if (spawnMode == SpawnMode.NONE) {
+                        // Thả chuột phải trả lại trạng thái cũ (Peek mode)
+                        selectedEntity = savedSelectedEntity;
+                        sidebarVisible = savedSidebarVisible;
+                        repaint();
+                    }
                 }
             }
         });
@@ -162,6 +193,8 @@ public class BasicRenderer extends JPanel implements IRenderer {
         this.onResume = resume;
     }
     public void setOnReturnToMenu(Runnable action) { this.onReturnToMenu = action; }
+
+    public void setEngine(SimulationEngine engine) { this.engine = engine; }
 
     private Entity findEntityAt(int screenX, int screenY) {
         if (currentEntities == null) return null;
@@ -243,9 +276,76 @@ public class BasicRenderer extends JPanel implements IRenderer {
         }
 
         drawClock(g2);
+
+        // 5. Vẽ con trỏ spawn nếu đang ở spawn mode
+        if (spawnMode != SpawnMode.NONE) {
+            drawSpawnModeOverlay(g2);
+        }
     }
 
     // --- Các hàm hỗ trợ vẽ và tính toán ---
+    private void toggleSpawnMode(SpawnMode mode) {
+        if (spawnMode == mode) {
+            // Nhấn lại cùng nút → tắt spawn mode
+            spawnMode = SpawnMode.NONE;
+        } else {
+            spawnMode = mode;
+        }
+        updateSpawnButtonColors();
+        setCursor(spawnMode != SpawnMode.NONE
+                ? Cursor.getPredefinedCursor(Cursor.CROSSHAIR_CURSOR)
+                : Cursor.getDefaultCursor());
+        repaint();
+    }
+
+    private void updateSpawnButtonColors() {
+        btnSpawnSeedling.setBackground(spawnMode == SpawnMode.SEEDLING ? BTN_ACTIVE : BTN_INACTIVE);
+        btnSpawnStone.setBackground(spawnMode == SpawnMode.STONE ? BTN_ACTIVE : BTN_INACTIVE);
+    }
+
+    private void handleSpawnClick(int screenX, int screenY) {
+        if (engine == null) return;
+        // Chuyển toạ độ màn hình → toạ độ thế giới
+        double worldX = (screenX - camera.getPanX()) / camera.getZoomScale();
+        double worldY = (screenY - camera.getPanY()) / camera.getZoomScale();
+
+        boolean ok;
+        if (spawnMode == SpawnMode.SEEDLING) {
+            ok = engine.spawnEntityAt(worldX, worldY,
+                    (x, y) -> new SeedlingTree(x, y, engine.getEnvironment()), true);
+        } else { // STONE
+            ok = engine.spawnEntityAt(worldX, worldY,
+                    (x, y) -> new Stone(x, y, engine.getEnvironment()), true);
+        }
+
+        // Nháy nút để phản hồi (xanh = thành công, đỏ = thất bại)
+        JButton activeBtn = (spawnMode == SpawnMode.SEEDLING) ? btnSpawnSeedling : btnSpawnStone;
+        Color feedback = ok ? new Color(50, 230, 80) : new Color(220, 60, 60);
+        activeBtn.setBackground(feedback);
+        javax.swing.Timer resetTimer = new javax.swing.Timer(300, e2 -> {
+            activeBtn.setBackground(BTN_ACTIVE);
+        });
+        resetTimer.setRepeats(false);
+        resetTimer.start();
+
+        repaint();
+    }
+
+    private void drawSpawnModeOverlay(Graphics2D g2) {
+        String label = (spawnMode == SpawnMode.SEEDLING)
+                ? "\uD83C\uDF31  Spawn Mode: Mầm Cây  |  Click phải để đặt  |  Click nút để thoát"
+                : "\uD83E\uDEA8  Spawn Mode: Đá  |  Click phải để đặt  |  Click nút để thoát";
+
+        g2.setFont(new Font("Segoe UI", Font.BOLD, 14));
+        int textW = g2.getFontMetrics().stringWidth(label);
+        int barX = (getWidth() - textW) / 2 - 14;
+        int barY = getHeight() - 70;
+        g2.setColor(new Color(20, 20, 20, 170));
+        g2.fillRoundRect(barX, barY, textW + 28, 30, 12, 12);
+        g2.setColor(spawnMode == SpawnMode.SEEDLING ? new Color(100, 230, 120) : new Color(180, 180, 200));
+        g2.drawString(label, barX + 14, barY + 20);
+    }
+
     private void drawClock(Graphics2D g2) {
         if (currentEnv == null || currentEnv.getClock() == null) return;
         String timeStr = currentEnv.getClock().getTimeString();

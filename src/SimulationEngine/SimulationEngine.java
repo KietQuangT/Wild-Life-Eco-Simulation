@@ -176,4 +176,52 @@ public class SimulationEngine {
     public void stopEngine() {
         this.isRunning = false;
     }
+
+    // =========================================================================
+    // SPAWN THỦ CÔNG TẠI VỊ TRÍ CHỈ ĐỊNH (dùng cho nút bấm spawn seedling/stone)
+    // =========================================================================
+
+    /**
+     * Spawn 1 entity tại toạ độ world (worldX, worldY).
+     * Trả về true nếu thành công, false nếu vị trí bị trùng hoặc sai địa hình.
+     *
+     * @param worldX       toạ độ X trên bản đồ
+     * @param worldY       toạ độ Y trên bản đồ
+     * @param factory      lambda tạo entity: (x, y) -> Entity
+     * @param requireLand  true = phải là đất; false = phải là nước
+     */
+    public boolean spawnEntityAt(double worldX, double worldY,
+                                  BiFunction<Double, Double, Entity> factory,
+                                  boolean requireLand) {
+        // Tạo entity nháp để lấy kích thước
+        Entity dummy = factory.apply(worldX, worldY);
+        int size = dummy.getSize();
+        int radius = size / 2;
+
+        // Giới hạn trong bản đồ
+        if (worldX - radius < 0 || worldX + radius > env.getWidth()
+                || worldY - radius < 0 || worldY + radius > env.getHeight()) {
+            return false;
+        }
+
+        // Kiểm tra địa hình
+        boolean onLand = env.onLand((int) worldX, (int) worldY);
+        if (onLand != requireLand) {
+            return false;
+        }
+
+        // Kiểm tra va chạm với các entity đang sống
+        if (!isValidSpawnSpot(worldX, worldY, size)) {
+            return false;
+        }
+
+        // Tất cả hợp lệ → spawn thật
+        Entity newEntity = factory.apply(worldX, worldY);
+        env.spawnEntity(newEntity);
+        return true;
+    }
+
+    public Environment getEnvironment() {
+        return env;
+    }
 }
