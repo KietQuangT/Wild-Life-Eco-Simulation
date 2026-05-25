@@ -7,6 +7,8 @@ import Entity.Animal.Carnivore;
 import Entity.Animal.Herbivore;
 import Entity.Plant.Tree;
 import Entity.Plant.Grass;
+import Environment.Environment; // THÊM IMPORT: Để sử dụng lớp Environment lấy thông tin bản đồ
+import Environment.Map;         // THÊM IMPORT: Để ép kiểu sang lớp Map lấy hình ảnh gốc
 
 public class StatPanel {
     public static final int SIDEBAR_WIDTH = 240; 
@@ -24,7 +26,8 @@ public class StatPanel {
     private static final Color THIRST_START  = new Color(30, 144, 255);
     private static final Color THIRST_END    = new Color(83, 82, 237);
 
-    public void draw(Graphics2D g2, Entity selectedEntity, int panelWidth, int panelHeight) {
+    // CẬP NHẬT: Thêm tham số Environment env vào hàm draw để quét tọa độ môi trường
+    public void draw(Graphics2D g2, Entity selectedEntity, int panelWidth, int panelHeight, Environment env) {
         if (selectedEntity == null || !selectedEntity.isAlive()) return;
 
         int x0 = panelWidth - SIDEBAR_WIDTH;
@@ -42,7 +45,8 @@ public class StatPanel {
         drawHeader(g2, selectedEntity, x0 + pad, y, contentW);
         y += 85;
 
-        y = drawInfoCard(g2, selectedEntity, x0 + pad, y, contentW);
+        // CẬP NHẬT: Truyền thêm env vào hàm vẽ InfoCard để hiển thị thông tin loại đất
+        y = drawInfoCard(g2, selectedEntity, x0 + pad, y, contentW, env);
         y += 20;
 
         if (selectedEntity instanceof Animal) {
@@ -51,7 +55,7 @@ public class StatPanel {
 
         g2.setFont(new Font("Segoe UI", Font.BOLD, 12));
         g2.setColor(new Color(255, 71, 87, 180));
-        g2.drawString("✕  CLICK MAP TO CLOSE", x0 + 45, panelHeight - 30);
+        g2.drawString("✕  CLICK MAP TO CLOSE", x0 + 44, panelHeight - 30); // Đã căn lại lề 44 thành 44 cho cân đối
     }
 
     private void drawHeader(Graphics2D g2, Entity e, int x, int y, int w) {
@@ -71,8 +75,9 @@ public class StatPanel {
         g2.drawString(type, x, y + 45);
     }
 
-    private int drawInfoCard(Graphics2D g2, Entity e, int x, int y, int w) {
-        int cardH = 85;
+    // CẬP NHẬT: Thêm tham số Environment env và tăng độ cao thẻ cardH từ 85 lên 110 để chứa thêm dòng môi trường
+    private int drawInfoCard(Graphics2D g2, Entity e, int x, int y, int w, Environment env) {
+        int cardH = 110; // TĂNG KÍCH THƯỚC CARD: Để vừa vặn hàng hiển thị thông tin môi trường mới
         g2.setColor(CARD_BG);
         g2.fillRoundRect(x, y, w, cardH, 15, 15);
 
@@ -89,6 +94,32 @@ public class StatPanel {
             drawIconLabel(g2, "⚡", "Spd: " + String.format("%.1f", a.getSpeed()), x + 115, y + 30, iconFont, textFont);
             drawIconLabel(g2, "👁", "Vis: " + (int)a.getVision(), x + 115, y + 55, iconFont, textFont);
         }
+        
+        // --- THÊM MỚI: Hàng hiển thị tên môi trường (Environment) sinh vật đang đứng sinh sống ---
+        String biomeName = "Đồng cỏ"; // Môi trường mặc định nếu nằm ngoài vùng đặc biệt
+        if (env instanceof Map) {
+            Map map = (Map) env;
+            java.awt.image.BufferedImage img = map.getMapImage();
+            int ex = (int) e.getX();
+            int ey = (int) e.getY();
+            
+            // Bảo vệ chương trình tránh lỗi văng game nếu tọa độ sinh vật lỡ chạy vượt biên bản đồ
+            if (ex >= 0 && ex < img.getWidth() && ey >= 0 && ey < img.getHeight()) {
+                int rgb = img.getRGB(ex, ey);
+                Color c = new Color(rgb);
+                
+                // Thuật toán quét màu đất đặc trưng trên map để định dạng môi trường
+                if (c.getBlue() > c.getGreen() && c.getBlue() > 150) {
+                    biomeName = "Lake";     // Vùng Hồ Nước (Màu xanh dương chiếm ưu thế)
+                } else if (c.getGreen() > c.getBlue() && c.getGreen() < 120) {
+                    biomeName = "Forest";   // Vùng Rừng Cây (Màu xanh lục đậm, giá trị Green thấp)
+                } else {
+                    biomeName = "Grassland";  // Vùng còn lại là màu xanh lục sáng (Đồng cỏ)
+                }
+            }
+        }
+        // Vẽ dòng thông tin môi trường ở cạnh dưới của thẻ thông tin chính
+        drawIconLabel(g2, "🌍", "Env: " + biomeName, x + 12, y + 82, iconFont, textFont);
         
         return y + cardH;
     }
