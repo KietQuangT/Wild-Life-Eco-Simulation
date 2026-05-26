@@ -30,6 +30,7 @@ import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 
 import Entity.Entity;
+import Entity.Animal.Animal;       
 import Entity.Animal.Carnivore;
 import Entity.Animal.Fish;
 import Entity.Animal.Herbivore;
@@ -40,6 +41,7 @@ import Environment.Map;
 public class BasicRenderer extends JPanel implements IRenderer {
     private Environment currentEnv;
     private List<Entity> currentEntities;
+    private boolean showVision = true; // Đã đổi thành true để tự động kích hoạt tầm nhìn khi click
 
     // Các thành phần xử lý giao diện tách rời
     private ZoomCamera camera = new ZoomCamera();
@@ -73,13 +75,13 @@ public class BasicRenderer extends JPanel implements IRenderer {
         btnGear.addActionListener(e -> showPauseMenu());
         this.add(btnGear);
 
-        // Nút Zoom In (+)
+        // Nút Zoom In (+) - Tọa độ X là 70
         btnZoomIn = makeZoomButton("+", 70, 10);
         btnZoomIn.addActionListener(e -> smartZoom(ZoomCamera.ZOOM_STEP));
         this.add(btnZoomIn);
 
-        // Nút Zoom Out (−)
-        btnZoomOut = makeZoomButton("−", 120, 10);
+        // Nút Zoom Out (−) - Dịch về X: 120 (Ngay cạnh nút + vì đã xóa nút mắt lỗi font)
+        btnZoomOut = makeZoomButton("−", 120, 10); 
         btnZoomOut.addActionListener(e -> smartZoom(1.0 / ZoomCamera.ZOOM_STEP));
         this.add(btnZoomOut);
 
@@ -220,16 +222,36 @@ public class BasicRenderer extends JPanel implements IRenderer {
             g2.drawOval(sx - sr, sy - sr, sr * 2, sr * 2);
         }
 
-        // 3. Vẽ Sinh vật 
+        // 3. Vẽ Sinh vật
         if (currentEntities != null) {
             for (Entity e : currentEntities) {
                 if (!e.isAlive()) continue;
                 int ex = (int) e.getX(), ey = (int) e.getY(), r = e.getSize() / 2;
+                
+                // === TỰ ĐỘNG KÍCH HOẠT VISION KHI CLICK CHỌN SINH VẬT ===
+                if (showVision && e instanceof Animal && e == selectedEntity) {
+                    Animal animal = (Animal) e;
+                    int visionRadius = (int) animal.getVision(); 
+                    
+                    // 1. Vẽ lớp màu xanh trong suốt phủ toàn bộ tầm nhìn (Màu Cyan trong suốt)
+                    g2.setColor(new Color(0, 255, 255, 35)); 
+                    g2.fillOval(ex - visionRadius, ey - visionRadius, visionRadius * 2, visionRadius * 2);
+                    
+                    // 2. Vẽ đường viền liền bao quanh trùng màu (Màu Cyan đậm nét hơn)
+                    g2.setColor(new Color(0, 255, 255, 160));
+                    g2.setStroke(new BasicStroke(1.5f)); // Viền liền mượt mà chuẩn MOBA
+                    g2.drawOval(ex - visionRadius, ey - visionRadius, visionRadius * 2, visionRadius * 2);
+                    
+                    // Trả về nét mặc định liền
+                    g2.setStroke(new BasicStroke(1.0f));
+                }
+
+                // Vẽ hình dáng các sinh vật theo từng class cụ thể
                 g2.setColor(e.getColor());
                 if (e instanceof Herbivore) g2.fillOval(ex - r, ey - r, e.getSize(), e.getSize());
                 else if (e instanceof Carnivore) g2.fillRect(ex - r, ey - r, e.getSize(), e.getSize());
                 else if (e instanceof Plant) g2.fillOval(ex - r, ey - r, e.getSize(), e.getSize());
-                else if (e instanceof Fish) g2.fillOval(ex-r,ey-r,e.getSize(),e.getSize());
+                else if (e instanceof Fish) g2.fillOval(ex - r, ey - r, e.getSize(), e.getSize());
             }
         }
 
@@ -239,7 +261,7 @@ public class BasicRenderer extends JPanel implements IRenderer {
         popup.draw(g2, selectedEntity, camera.getZoomScale(), camera.getPanX(), camera.getPanY(), getWidth());
         
         if (sidebarVisible && selectedEntity != null) {
-            statPanel.draw(g2, selectedEntity, getWidth(), getHeight());
+            statPanel.draw(g2, selectedEntity, getWidth(), getHeight(),currentEnv );
         }
 
         drawClock(g2);
