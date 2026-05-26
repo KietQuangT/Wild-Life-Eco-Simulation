@@ -10,6 +10,8 @@ import Entity.Obtacle.Stone;
 import Entity.Plant.Grass;
 import Entity.Plant.Tree;
 import Environment.Environment;
+import Environment.Map;
+import SurvivalStrategy.FindWaterStrategy;
 import SurvivalStrategy.ScaredStrategy;
 import SurvivalStrategy.SurvivalStrategy;
 import Vector2D.Vector2D;
@@ -19,15 +21,18 @@ public abstract class Animal extends Entity {
     protected double buffForest;
     protected double buffLake;
     protected int hp;
-    protected int hunger;
-    protected int thirst;
+    protected double hunger;
+    protected double maxHunger=100;
+    protected double thirst;
+    protected double maxThirst=100;
     protected double speed;
     protected SurvivalStrategy currentStrategy;
     private int lastBiomeColor = -1;
     protected double vision;
-
+    protected boolean isDrinking=false;
     protected int eatingTimer = 0;
     protected int timeEat = 5000;
+    protected Vector2D knownWaterLocation = null;
     protected Entity targetFood = null;
     protected boolean isGrabbed = false;
     /** Lực steering từ hồ: nhân thêm so với đóng góp tránh cây (cùng radar). Giá trị 2 = mạnh gấp đôi phần nước thuần so với một cây tương đương. */
@@ -47,7 +52,10 @@ public abstract class Animal extends Entity {
     }
     public boolean isGrabbed() { return isGrabbed; }
     public void setGrabbed(boolean grabbed) { this.isGrabbed = grabbed; }
-
+    public Vector2D getKnownWaterLocation() { return knownWaterLocation; }
+    public void setKnownWaterLocation(Vector2D loc) { this.knownWaterLocation = loc; }
+    public boolean isDrinking() { return isDrinking; }
+    public void setDrinking(boolean drinking) { this.isDrinking = drinking; }
     public int getLastBiomeColor() { return lastBiomeColor; }
     public void setLastBiomeColor(int color) { this.lastBiomeColor = color; }
 
@@ -63,11 +71,14 @@ public abstract class Animal extends Entity {
 
     public double getBuffForest() { return buffForest; }
     public double getBuffLake()   { return buffLake; }
-
+    public double getExactThirst() { return thirst; }
+    public void setThirst(double thirst) { this.thirst = thirst; }
+    public double getExactHunger() { return hunger; }
+    public void setHunger(double hunger) { this.hunger = hunger; }
     // ── Getter mới cho StatPanel + EntityPopup ────────────────────────────────
     public int getHp()     { return hp; }
-    public int getHunger() { return hunger; }
-    public int getThirst() { return thirst; }
+    public int getHunger() { return (int) hunger; }
+    public int getThirst() { return (int) thirst; }
 
     public abstract void updateStrategy(Environment env);
     public abstract boolean eat(Entity food);
@@ -82,13 +93,38 @@ public abstract class Animal extends Entity {
     }
 
     public boolean isCloseEnoughToEat(Entity food) {
+    	if (food instanceof Animal) {
+            if (((Animal) food).isGrabbed()) {
+                return false; // Nếu đã bị con khác ngoạm rồi thì coi như không cắn được
+            }
+        }
         double dx = this.x - food.getX();
         double dy = this.y - food.getY();
         double distance = Math.sqrt(dx * dx + dy * dy);
         double biteRange = (this.size / 2.0) + (food.getSize() / 2.0) + 2;
         return distance <= biteRange;
     }
+    /**
+     * Khứu giác: Trả về một hướng đi VỀ PHÍA NƯỚC nhưng bị lệch (nhiễu)
+     * giúp con vật đi lảo đảo tìm nước tự nhiên hơn.
+     */
+    public Vector2D getWaterScentDirection(Environment env) {
+        if (!(env instanceof Map)) return null;
+        Map map = (Map) env;
 
+        Vector2D randomWater = map.getRandomWaterPixel();
+        if (randomWater == null) return null;
+
+        // Tính hướng từ thú tới hồ nước
+        Vector2D dir = randomWater.subtract(new Vector2D(this.x, this.y)).normalize();
+
+        // THÊM NHIỄU (Bóp méo hướng đi): Lệch một góc ngẫu nhiên từ -45 đến +45 độ
+        double angle = Math.atan2(dir.y, dir.x);
+        double randomOffset = (Math.random() - 0.5) * (Math.PI / 2); 
+        double newAngle = angle + randomOffset;
+
+        return new Vector2D(Math.cos(newAngle), Math.sin(newAngle));
+    }
     private boolean collidesWithOtherEntitiesAt(double nextX, double nextY) {
         List<Entity> allEntities = this.env.getEntities();
         for (Entity other : allEntities) {
@@ -150,7 +186,26 @@ public abstract class Animal extends Entity {
     public void update(Environment env) {
         if (!isAlive()) return;
         if (this.isGrabbed) return;
-
+        // --- TRỪ THẲNG VÀO KHÁT MỖI FRAME (Không dùng timer) ---
+        if (!isDrinking) {
+            this.thirst -= 0.0185; // 90 giây sẽ tụt từ 100 về 0
+            
+            if (this.thirst <= 0) {
+                this.thirst = 0;
+                this.setAlive(false); // Thỏ chết khát
+                return; // Chết rồi thì ngừng update
+            }
+        }
+        // --- TRỪ ĐÓI (Thêm mới đoạn này) ---
+        if (this.eatingTimer <= 0) { // Lúc đang nhai đồ ăn thì không tụt đói
+            this.hunger -= 0.01;   // 75 giây sẽ tụt từ 100 về 0
+            
+            if (this.hunger <= 0) {
+                this.hunger = 0;
+                this.setAlive(false);
+                return; // Chết đói thì ngừng update
+            }
+        }
         env.applySurvivalRules(this);
         this.updateStrategy(env);
 
@@ -190,10 +245,9 @@ public abstract class Animal extends Entity {
         List<Entity> nearbyEntities = this.env.getEntitiesInRadius(this.x, this.y, radarRadius);
         Vector2D myPos = new Vector2D(this.x, this.y);
         
-        // QUAN TRỌNG: Lực đẩy tối đa phải NHỎ HƠN 1.0 để lực hút mồi (Seek) có thể thắng được!
         double OBSTACLE_FORCE_MULTIPLIER = 0.85; 
 
-        // 1. Tránh cây (Giữ nguyên Linear Falloff)
+        // 1. Tránh cây, đá (Và tự động lách qua các con vật khác)
         for (Entity other : nearbyEntities) {
             if (other instanceof Tree || other instanceof Stone) {
                 if (other instanceof Tree && !((Tree) other).isSolidObstacle()) continue;
@@ -206,20 +260,32 @@ public abstract class Animal extends Entity {
                     avoidanceVector = avoidanceVector.add(pushDir.normalize().multiply(pushForce * OBSTACLE_FORCE_MULTIPLIER));
                 }
             }
-        }
-
-        // 2. Tránh hồ
-        if (!canTraverseWater()) {
-            Vector2D waterAvoid = this.env.getWaterAvoidanceVector(this.x, this.y, radarRadius);
-            // FIX LỖI HỒ: Hàm getWaterAvoidanceVector của bạn có thể đang sinh ra lực đẩy vô hạn.
-            // Ta bắt buộc phải chuẩn hóa (normalize) và ép nó về mức an toàn (0.85)
-            if (waterAvoid.length() > 0) {
-                waterAvoid = waterAvoid.normalize().multiply(OBSTACLE_FORCE_MULTIPLIER * LAKE_STEERING_MULTIPLIER);
-                avoidanceVector = avoidanceVector.add(waterAvoid);
+            // Thêm lại phần lách đồng loại để không kẹt thành 1 cục khi đi uống nước
+            else if (other instanceof Animal && other != this) {
+                Vector2D otherPos = new Vector2D(other.getX(), other.getY());
+                Vector2D pushDir = myPos.subtract(otherPos);
+                double distance = pushDir.length();
+                double pushRadius = this.size * 2.0; 
+                if (distance > 0 && distance < pushRadius) {
+                    double pushForce = (pushRadius - distance) / pushRadius;
+                    avoidanceVector = avoidanceVector.add(pushDir.normalize().multiply(pushForce * 0.5));
+                }
             }
         }
 
-        // 3. Tránh viền map (Dùng bán kính nhỏ)
+        // 2. Tránh hồ (CHỈ tránh khi KHÔNG KHÁT)
+        if (!canTraverseWater()) {
+            boolean isThirsty = (this.currentStrategy instanceof FindWaterStrategy);
+            
+            // Nếu không khát -> Né hồ như bình thường
+            if (!isThirsty) {
+                Vector2D waterAvoid = this.env.getWaterAvoidanceVector(this.x, this.y, radarRadius);
+                avoidanceVector = avoidanceVector.add(waterAvoid.multiply(LAKE_STEERING_MULTIPLIER));
+            }
+            // NẾU ĐANG KHÁT -> Mặc kệ hồ, cứ thế lao vào! (Không cộng lực đẩy nào cả)
+        }
+
+        // 3. Tránh viền map
         double pushX = 0, pushY = 0;
         double BORDER_RADAR = (this.size / 2.0) + 15.0; 
 
@@ -233,12 +299,11 @@ public abstract class Animal extends Entity {
 
         avoidanceVector = avoidanceVector.add(new Vector2D(pushX, pushY));
         
-        // 4. CHỐT CHẶN CUỐI CÙNG (CLAMP TỔNG)
-        // Dù bị ép góc giữa hồ, cây và tường cùng lúc, tổng lực đẩy KHÔNG BAO GIỜ được vượt quá 0.9.
-        // Điều này đảm bảo thú bị làm chậm lại, trượt men theo viền, nhưng luôn có thể tiến tới đích.
+        // 4. CHỐT CHẶN CUỐI CÙNG
         if (avoidanceVector.length() > 0.9) {
             avoidanceVector = avoidanceVector.normalize().multiply(0.9);
         }
 
         return avoidanceVector;
-    }}
+    }
+}

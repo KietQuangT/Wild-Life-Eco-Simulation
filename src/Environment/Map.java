@@ -12,6 +12,7 @@ import java.util.List;
 public class Map extends Environment {
 
     private final BufferedImage mapImage;
+    private final List<Vector2D> lakePixels = new ArrayList<>();
     private final double percentForest;
     private final double percentLake;
     private final Color forest = new Color(45, 106, 79);
@@ -71,7 +72,9 @@ public class Map extends Environment {
             if (mapImage.getRGB(px, py) == meadowRgb) {
                 mapImage.setRGB(px, py, targetRgb);
                 currentArea++;
-
+                if (targetRgb == lake.getRGB()) {
+                    lakePixels.add(new Vector2D(px, py));
+                }
                 if (px > 0) {
                     edges.add(py * width + (px - 1));
                 }
@@ -192,5 +195,17 @@ public class Map extends Environment {
             }
         }
         return avoidance;
+    }
+    /**
+     * Lấy 1 pixel nước ngẫu nhiên từ danh sách đã lưu.
+     * Chắc chắn trúng 100% và cực kỳ nhẹ (O(1)).
+     */
+    public Vector2D getRandomWaterPixel() {
+        if (lakePixels.isEmpty()) {
+            return null; // Trả về null nếu map khô cằn hoàn toàn không có nước
+        }
+        
+        int randomIndex = (int) (Math.random() * lakePixels.size());
+        return lakePixels.get(randomIndex);
     }
 }

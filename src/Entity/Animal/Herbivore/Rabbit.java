@@ -10,8 +10,8 @@ public class Rabbit extends Herbivore {
 		this.buffForest=1.5;
 		this.buffLake=0.25;
 		this.speed=2;
-		this.thirst=5;
-		this.hunger=5;
+		this.thirst=100;
+		this.hunger=100;
 		this.size=15;
 		this.color=Color.WHITE;
 		this.setCurrentStrategy(new PassiveStrategy());

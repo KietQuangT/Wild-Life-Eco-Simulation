@@ -87,7 +87,7 @@ public class Setup extends JPanel {
         rabbitSpinner = new JSpinner(new SpinnerNumberModel(10, 0, 100, 1));
         wolfSpinner = new JSpinner(new SpinnerNumberModel(5, 0, 100, 1));
         treeSpinner = new JSpinner(new SpinnerNumberModel(7, 0, 100, 1));
-        grassSpinner =new JSpinner(new SpinnerNumberModel(15,0,100,1));
+        grassSpinner =new JSpinner(new SpinnerNumberModel(50,0,100,1));
         fishSpinner  = new JSpinner(new SpinnerNumberModel(5, 0, 100, 1));
         algaSpinner  = new JSpinner(new SpinnerNumberModel(10, 0, 200, 1));
         elephantSpinner  = new JSpinner(new SpinnerNumberModel(3, 0, 20, 1));
@@ -134,7 +134,7 @@ public class Setup extends JPanel {
                 rabbitSpinner.setValue(10);
                 wolfSpinner.setValue(5);
                 treeSpinner.setValue(20);
-                grassSpinner.setValue(15);
+                grassSpinner.setValue(50);
                 fishSpinner.setValue(5);
                 algaSpinner.setValue(10);
                 elephantSpinner.setValue(3);

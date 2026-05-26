@@ -11,8 +11,8 @@ public class Wolf extends Carnivore{
 		this.buffLake=0.25;
 		this.buffForest=0.75;
 		this.speed=2.5;
-		this.thirst=5;
-		this.hunger=5;
+		this.thirst=100;
+		this.hunger=100;
 		this.size=17;
 		this.color=Color.RED;
 		this.setCurrentStrategy(new PassiveStrategy());

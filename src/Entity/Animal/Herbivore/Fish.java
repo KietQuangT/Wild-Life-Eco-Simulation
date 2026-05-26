@@ -15,8 +15,8 @@ public class Fish extends Animal {
 
         this.speed  = 1.2;   // Bơi chậm trong nước
         this.vision = 60;    // Tầm nhìn vừa phải dưới nước
-        this.hunger = 5;
-        this.thirst = 0;     // Cá không cần uống nước
+        this.hunger = 100;
+        this.thirst = 100;     // Cá không cần uống nước
         this.size   = 12;
         this.color  = new Color(0, 150, 255); // Xanh biển
 
