@@ -32,7 +32,7 @@ public class SeedlingTree extends Tree {
 
 		long elapsed = System.currentTimeMillis() - this.spawnedAtMs;
 		if (elapsed < this.growthDelayMs) return;
-
+		
 		if (!canGrowToMatureTree(env)) return;
 
 		env.spawnEntity(new MatureTree(this.x, this.y, env));
