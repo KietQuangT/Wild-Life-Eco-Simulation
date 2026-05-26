@@ -4,6 +4,7 @@ import java.util.List;
 
 import Entity.Entity;
 import Entity.Animal.Carnivore.Wolf;
+import Entity.Animal.Herbivore.Elephant;
 import Entity.Animal.Herbivore.Herbivore;
 import Entity.Animal.Herbivore.Rabbit;
 import Entity.Obtacle.Stone;
@@ -17,7 +18,7 @@ import SurvivalStrategy.SurvivalStrategy;
 import Vector2D.Vector2D;
 
 public abstract class Animal extends Entity {
-
+	protected boolean hasBredThisSeason = false;
     protected double buffForest;
     protected double buffLake;
     protected int hp;
@@ -35,6 +36,7 @@ public abstract class Animal extends Entity {
     protected Vector2D knownWaterLocation = null;
     protected Entity targetFood = null;
     protected boolean isGrabbed = false;
+    protected double reproductionRate = 0.5;
     /** Lực steering từ hồ: nhân thêm so với đóng góp tránh cây (cùng radar). Giá trị 2 = mạnh gấp đôi phần nước thuần so với một cây tương đương. */
 
     private static final double LAKE_STEERING_MULTIPLIER = 1.0;
@@ -47,6 +49,9 @@ public abstract class Animal extends Entity {
      * Terrestrial animals ({@code false} by default) cannot enter lake tiles.
      * Override to {@code true} for aquatic or amphibious species.
      */
+    public void setHasBredThisSeason(boolean hasBred) {
+        this.hasBredThisSeason = hasBred;
+    }
     protected boolean canTraverseWater() {
         return false;
     }
@@ -79,7 +84,12 @@ public abstract class Animal extends Entity {
     public int getHp()     { return hp; }
     public int getHunger() { return (int) hunger; }
     public int getThirst() { return (int) thirst; }
-
+    protected int birthingTimer = 0; 
+    
+    // THÊM: Getter để UI (Renderer) có thể lấy thông tin vẽ dấu hiệu
+    public boolean isBirthing() {
+        return this.birthingTimer > 0;
+    }
     public abstract void updateStrategy(Environment env);
     public abstract boolean eat(Entity food);
     public abstract boolean canEat(Entity food);
@@ -93,11 +103,6 @@ public abstract class Animal extends Entity {
     }
 
     public boolean isCloseEnoughToEat(Entity food) {
-    	if (food instanceof Animal) {
-            if (((Animal) food).isGrabbed()) {
-                return false; // Nếu đã bị con khác ngoạm rồi thì coi như không cắn được
-            }
-        }
         double dx = this.x - food.getX();
         double dy = this.y - food.getY();
         double distance = Math.sqrt(dx * dx + dy * dy);
@@ -130,6 +135,7 @@ public abstract class Animal extends Entity {
         for (Entity other : allEntities) {
             if (this == other || !other.isAlive()) continue;
             if (this instanceof Wolf && other instanceof Rabbit) continue;
+            if (this instanceof Elephant && other instanceof Wolf) continue;
             if (other instanceof Tree && !((Tree) other).isSolidObstacle()) continue;
             if (this instanceof Herbivore && other instanceof Grass) continue;
             if (this.getClass() == other.getClass()) continue;
@@ -182,28 +188,81 @@ public abstract class Animal extends Entity {
         return false;
     }
 
+ // Thêm hàm trừu tượng này vào Animal.java
+    protected abstract void reproduce(Environment env);
+
     @Override
     public void update(Environment env) {
         if (!isAlive()) return;
         if (this.isGrabbed) return;
-        // --- TRỪ THẲNG VÀO KHÁT MỖI FRAME (Không dùng timer) ---
+        
+        boolean isBreeding = false;
+        if (env.getClock() != null) {
+            isBreeding = env.getClock().isBreedingSeason();
+        }
+
+        // HẾT MÙA SINH SẢN -> RESET LẠI CỜ ĐỂ MÙA SAU ĐẺ TIẾP
+        if (!isBreeding) {
+            this.hasBredThisSeason = false; 
+        }
+
+     // --- XỬ LÝ KHÁT NƯỚC THEO MÙA ---
         if (!isDrinking) {
-            this.thirst -= 0.0185; // 90 giây sẽ tụt từ 100 về 0
+            if (isBreeding) {
+                this.thirst -= 0.015; // Mùa sinh sản (thời tiết tốt): Khát chậm
+            } else {
+                this.thirst -= 0.035; // Mùa hạn hán: Khát cực nhanh (Gấp đôi bình thường)
+            }
             
             if (this.thirst <= 0) {
                 this.thirst = 0;
-                this.setAlive(false); // Thỏ chết khát
-                return; // Chết rồi thì ngừng update
+                this.setAlive(false); 
+                return; 
             }
         }
-        // --- TRỪ ĐÓI (Thêm mới đoạn này) ---
-        if (this.eatingTimer <= 0) { // Lúc đang nhai đồ ăn thì không tụt đói
-            this.hunger -= 0.01;   // 75 giây sẽ tụt từ 100 về 0
+
+        // --- XỬ LÝ ĐÓI VÀ SINH SẢN ---
+        if (this.eatingTimer <= 0) { 
+            this.hunger -= 0.01;   
             
             if (this.hunger <= 0) {
                 this.hunger = 0;
                 this.setAlive(false);
-                return; // Chết đói thì ngừng update
+                return; 
+            }
+
+            // CHỈ MÙA SINH SẢN VÀ CHƯA TỪNG ĐẺ/CỐ GẮNG ĐẺ MÙA NÀY
+            if (isBreeding && !this.hasBredThisSeason) {
+                
+                if (this.hunger > 80 && this.thirst > 80 && Math.random() < 0.0015) {
+                    
+                    this.hasBredThisSeason = true; // Khóa lại
+                    
+                    // THAY ĐỔI Ở DÒNG NÀY: Dùng biến thay vì số 0.5
+                    if (Math.random() < this.reproductionRate) {
+                        this.reproduce(env);
+                        this.birthingTimer = 60; // Đẻ thành công bị trừ thể lực
+                    } else {
+                        this.hunger -= 10; // Đẻ thất bại
+                    }
+                }
+            }
+            // ==========================================
+            // THÊM MỚI: XỬ LÝ TRẠNG THÁI "ĐỨNG YÊN RẶN ĐẺ"
+            // ==========================================
+            if (this.birthingTimer > 0) {
+                this.birthingTimer--; // Trừ dần thời gian mỗi frame
+                
+                // Khi bộ đếm về đúng 0 -> Thực sự đẻ con non ra
+                if (this.birthingTimer == 0) {
+                    this.reproduce(env);
+                    this.hunger -= 40; // Đẻ xong tụt sức
+                }
+                
+                // Lệnh return này CỰC KỲ QUAN TRỌNG: 
+                // Nó chặn đứng toàn bộ code di chuyển và AI (updateStrategy) ở bên dưới.
+                // Nhờ đó con vật bị "khóa chân" đứng im tại chỗ 1 giây!
+                return; 
             }
         }
         env.applySurvivalRules(this);
@@ -306,4 +365,5 @@ public abstract class Animal extends Entity {
 
         return avoidanceVector;
     }
+    
 }

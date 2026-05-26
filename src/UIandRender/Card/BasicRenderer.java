@@ -283,6 +283,18 @@ public class BasicRenderer extends JPanel implements IRenderer {
                 else if (e instanceof Carnivore) g2.fillRect(ex - r, ey - r, e.getSize(), e.getSize());
                 else if (e instanceof Plant) g2.fillOval(ex - r, ey - r, e.getSize(), e.getSize());
                 else if (e instanceof Fish) g2.fillOval(ex - r, ey - r, e.getSize(), e.getSize());
+                
+                // ==========================================
+                // THÊM MỚI: VẼ DẤU HIỆU ĐANG ĐẺ CON
+                // ==========================================
+                if (e instanceof Animal) {
+                    Animal a = (Animal) e;
+                    if (a.isBirthing()) {
+                        g2.setFont(new Font("Segoe UI Emoji", Font.PLAIN, 16));
+                        // Vẽ trái tim ở vị trí cao hơn đỉnh đầu con vật 10 pixel
+                        g2.drawString("💖", ex - 8, ey - r - 10); 
+                    }
+                }
             }
         }
 
@@ -341,13 +353,30 @@ public class BasicRenderer extends JPanel implements IRenderer {
 
     private void drawClock(Graphics2D g2) {
         if (currentEnv == null || currentEnv.getClock() == null) return;
+        
         String timeStr = currentEnv.getClock().getTimeString();
+        String seasonStr = currentEnv.getClock().getSeasonName();
+        boolean isBreeding = currentEnv.getClock().isBreedingSeason();
+
         g2.setFont(new Font("Segoe UI", Font.BOLD, 18));
-        int xUI = 20, yUI = getHeight() - 30;
+        int xUI = 20; 
+        int yUI = getHeight() - 30; // Tọa độ mỏ neo ở góc dưới
+
+        // 1. Mở rộng khung nền đen để chứa 2 dòng chữ
         g2.setColor(new Color(0, 0, 0, 110));
-        g2.fillRoundRect(xUI - 10, yUI - 25, 210, 35, 15, 15);
+        g2.fillRoundRect(xUI - 10, yUI - 45, 220, 55, 15, 15);
+
+        // 2. Vẽ dòng Thời gian (màu trắng)
         g2.setColor(Color.WHITE);
-        g2.drawString(timeStr, xUI, yUI);
+        g2.drawString(timeStr, xUI, yUI - 22);
+
+        // 3. Vẽ dòng Mùa (Đổi màu theo trạng thái)
+        if (isBreeding) {
+            g2.setColor(new Color(255, 130, 180)); // Màu hồng nhạt cho mùa sinh sản
+        } else {
+            g2.setColor(new Color(135, 206, 235)); // Màu xanh dương nhạt cho mùa bình thường
+        }
+        g2.drawString("Season: " + seasonStr, xUI, yUI + 2);
     }
 
     private JButton makeZoomButton(String text, int x, int y) {

@@ -84,6 +84,6 @@ public class Fish extends Animal {
     @Override public boolean eat(Entity food)      { return false; }
     @Override public void    finishEating()        {}
 
-    
- 
+	@Override public void reproduce(Environment env) {}
+   
 }

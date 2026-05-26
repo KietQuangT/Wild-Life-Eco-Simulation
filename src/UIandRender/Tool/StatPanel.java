@@ -10,8 +10,8 @@ import Entity.Entity;
 import Entity.Animal.Animal;
 import Entity.Animal.Carnivore.Carnivore;
 import Entity.Animal.Herbivore.Herbivore;
-import Environment.Environment; // THÊM IMPORT: Để sử dụng lớp Environment lấy thông tin bản đồ
-import Environment.Map;         // THÊM IMPORT: Để ép kiểu sang lớp Map lấy hình ảnh gốc
+import Environment.Environment; 
+import Environment.Map;         
 
 public class StatPanel {
     public static final int SIDEBAR_WIDTH = 240; 
@@ -29,7 +29,6 @@ public class StatPanel {
     private static final Color THIRST_START  = new Color(30, 144, 255);
     private static final Color THIRST_END    = new Color(83, 82, 237);
 
-    // CẬP NHẬT: Thêm tham số Environment env vào hàm draw để quét tọa độ môi trường
     public void draw(Graphics2D g2, Entity selectedEntity, int panelWidth, int panelHeight, Environment env) {
         if (selectedEntity == null || !selectedEntity.isAlive()) return;
 
@@ -37,28 +36,40 @@ public class StatPanel {
         int pad = 20;
         int contentW = SIDEBAR_WIDTH - pad * 2;
 
+        // Vẽ nền
         g2.setColor(BG_PANEL);
         g2.fillRect(x0, 0, SIDEBAR_WIDTH, panelHeight);
         
+        // Vẽ viền trái gradient
         g2.setPaint(new GradientPaint(x0, 0, EntityPopup.getAccentColor(selectedEntity), x0, panelHeight, new Color(0,0,0,0)));
         g2.setStroke(new BasicStroke(3f));
         g2.drawLine(x0, 0, x0, panelHeight);
 
+        // Quản lý trục Y để xếp các thẻ từ trên xuống
         int y = 30;
         drawHeader(g2, selectedEntity, x0 + pad, y, contentW);
         y += 85;
 
-        // CẬP NHẬT: Truyền thêm env vào hàm vẽ InfoCard để hiển thị thông tin loại đất
+        // Thẻ Info (Vị trí, Kích thước, Môi trường)
         y = drawInfoCard(g2, selectedEntity, x0 + pad, y, contentW, env);
         y += 20;
 
+        // CÁC THẺ DÀNH RIÊNG CHO ĐỘNG VẬT (Thanh sinh tồn & Chiến thuật)
         if (selectedEntity instanceof Animal) {
-            drawSurvivalCard(g2, (Animal) selectedEntity, x0 + pad, y, contentW);
+            Animal a = (Animal) selectedEntity;
+            
+            // Vẽ thẻ sinh tồn và lấy tọa độ y mới
+            y = drawSurvivalCard(g2, a, x0 + pad, y, contentW);
+            y += 20; 
+            
+            // Vẽ thẻ Chiến thuật (Strategy) mới
+            y = drawStrategyCard(g2, a, x0 + pad, y, contentW);
         }
 
+        // Nút tắt
         g2.setFont(new Font("Segoe UI", Font.BOLD, 12));
         g2.setColor(new Color(255, 71, 87, 180));
-        g2.drawString("✕  CLICK MAP TO CLOSE", x0 + 44, panelHeight - 30); // Đã căn lại lề 44 thành 44 cho cân đối
+        g2.drawString("X  CLICK MAP TO CLOSE", x0 + 44, panelHeight - 30); 
     }
 
     private void drawHeader(Graphics2D g2, Entity e, int x, int y, int w) {
@@ -78,52 +89,105 @@ public class StatPanel {
         g2.drawString(type, x, y + 45);
     }
 
-    // CẬP NHẬT: Thêm tham số Environment env và tăng độ cao thẻ cardH từ 85 lên 110 để chứa thêm dòng môi trường
     private int drawInfoCard(Graphics2D g2, Entity e, int x, int y, int w, Environment env) {
-        int cardH = 110; // TĂNG KÍCH THƯỚC CARD: Để vừa vặn hàng hiển thị thông tin môi trường mới
+        int cardH = 110; 
         g2.setColor(CARD_BG);
         g2.fillRoundRect(x, y, w, cardH, 15, 15);
 
         Font textFont = new Font("Segoe UI", Font.PLAIN, 12);
         Font iconFont = new Font("Segoe UI Emoji", Font.PLAIN, 13);
         
-        // --- Cột 1: Dịch nhẹ sang trái ---
         drawIconLabel(g2, "📍", "Pos: (" + (int)e.getX() + "," + (int)e.getY() + ")", x + 12, y + 30, iconFont, textFont);
         drawIconLabel(g2, "📐", "Size: " + e.getSize() + " px", x + 12, y + 55, iconFont, textFont);
         
-        // --- Cột 2: Đẩy hẳn sang phải (x + 115) để không bị đè ---
         if (e instanceof Animal) {
             Animal a = (Animal) e;
             drawIconLabel(g2, "⚡", "Spd: " + String.format("%.1f", a.getSpeed()), x + 115, y + 30, iconFont, textFont);
             drawIconLabel(g2, "👁", "Vis: " + (int)a.getVision(), x + 115, y + 55, iconFont, textFont);
         }
         
-        // --- THÊM MỚI: Hàng hiển thị tên môi trường (Environment) sinh vật đang đứng sinh sống ---
-        String biomeName = "Đồng cỏ"; // Môi trường mặc định nếu nằm ngoài vùng đặc biệt
+        String biomeName = "Đồng cỏ"; 
         if (env instanceof Map) {
             Map map = (Map) env;
             java.awt.image.BufferedImage img = map.getMapImage();
             int ex = (int) e.getX();
             int ey = (int) e.getY();
             
-            // Bảo vệ chương trình tránh lỗi văng game nếu tọa độ sinh vật lỡ chạy vượt biên bản đồ
             if (ex >= 0 && ex < img.getWidth() && ey >= 0 && ey < img.getHeight()) {
                 int rgb = img.getRGB(ex, ey);
                 Color c = new Color(rgb);
                 
-                // Thuật toán quét màu đất đặc trưng trên map để định dạng môi trường
                 if (c.getBlue() > c.getGreen() && c.getBlue() > 150) {
-                    biomeName = "Lake";     // Vùng Hồ Nước (Màu xanh dương chiếm ưu thế)
+                    biomeName = "Lake";     
                 } else if (c.getGreen() > c.getBlue() && c.getGreen() < 120) {
-                    biomeName = "Forest";   // Vùng Rừng Cây (Màu xanh lục đậm, giá trị Green thấp)
+                    biomeName = "Forest";   
                 } else {
-                    biomeName = "Grassland";  // Vùng còn lại là màu xanh lục sáng (Đồng cỏ)
+                    biomeName = "Meadow";  
                 }
             }
         }
-        // Vẽ dòng thông tin môi trường ở cạnh dưới của thẻ thông tin chính
         drawIconLabel(g2, "🌍", "Env: " + biomeName, x + 12, y + 82, iconFont, textFont);
         
+        return y + cardH;
+    }
+
+    // CẬP NHẬT: Trả về int thay vì void để tính tọa độ y cho thẻ tiếp theo
+    private int drawSurvivalCard(Graphics2D g2, Animal a, int x, int y, int w) {
+        int cardH = 190;
+        g2.setColor(CARD_BG);
+        g2.fillRoundRect(x, y, w, cardH, 15, 15);
+
+        int barY = y + 35;
+        drawModernBar(g2, x + 15, barY, w - 30, "HEALTH", "❤️", a.getHp(), 100, HP_START, HP_END);
+        drawModernBar(g2, x + 15, barY + 55, w - 30, "HUNGER", "🍖", a.getHunger(), 100, HUNGER_START, HUNGER_END);
+        drawModernBar(g2, x + 15, barY + 110, w - 30, "THIRST", "💧", a.getThirst(), 100, THIRST_START, THIRST_END);
+        
+        return y + cardH; 
+    }
+
+    // THÊM MỚI: Bảng hiển thị Strategy hiện tại
+    private int drawStrategyCard(Graphics2D g2, Animal a, int x, int y, int w) {
+        int cardH = 75;
+        g2.setColor(CARD_BG);
+        g2.fillRoundRect(x, y, w, cardH, 15, 15);
+
+        // Tiêu đề thẻ
+        g2.setFont(new Font("Segoe UI", Font.BOLD, 11));
+        g2.setColor(TEXT_SUB);
+        g2.drawString("CURRENT BEHAVIOR", x + 15, y + 25);
+
+        // Lấy tên Strategy hiện tại (vd: "FindWaterStrategy" -> Cắt chữ "Strategy" đi cho gọn)
+        String strategyName = "Idle";
+        String icon = "💤";
+        Color strColor = new Color(200, 200, 200);
+
+        if (a.getCurrentStrategy() != null) {
+            String fullName = a.getCurrentStrategy().getClass().getSimpleName();
+            strategyName = fullName.replace("Strategy", ""); 
+            
+            // Gắn icon và màu sắc cho các trạng thái quen thuộc
+            switch (strategyName) {
+                case "Hunter":
+                    icon = "⚔️"; strColor = new Color(255, 100, 100); break;
+                case "FindWater":
+                    icon = "💧"; strColor = THIRST_START; break;
+                case "Scared":
+                    icon = "⚠️"; strColor = new Color(255, 200, 50); break;
+                case "Passive":
+                    icon = "🌿"; strColor = HP_START; break;
+                default:
+                    icon = "🧠"; strColor = TEXT_MAIN; break;
+            }
+        }
+
+        // In icon và tên Strategy
+        g2.setFont(new Font("Segoe UI Emoji", Font.PLAIN, 18));
+        g2.setColor(strColor);
+        g2.drawString(icon, x + 15, y + 55);
+
+        g2.setFont(new Font("Segoe UI", Font.BOLD, 18));
+        g2.drawString(strategyName.toUpperCase(), x + 42, y + 53);
+
         return y + cardH;
     }
 
@@ -134,18 +198,7 @@ public class StatPanel {
         
         g2.setFont(tFont);
         g2.setColor(TEXT_SUB);
-        g2.drawString(label, x + 24, y); // Khoảng cách 24px là vừa đẹp
-    }
-
-    private void drawSurvivalCard(Graphics2D g2, Animal a, int x, int y, int w) {
-        int cardH = 190;
-        g2.setColor(CARD_BG);
-        g2.fillRoundRect(x, y, w, cardH, 15, 15);
-
-        int barY = y + 35;
-        drawModernBar(g2, x + 15, barY, w - 30, "HEALTH", "❤️", a.getHp(), 100, HP_START, HP_END);
-        drawModernBar(g2, x + 15, barY + 55, w - 30, "HUNGER", "🍖", a.getHunger(), 100, HUNGER_START, HUNGER_END);
-        drawModernBar(g2, x + 15, barY + 110, w - 30, "THIRST", "💧", a.getThirst(), 100, THIRST_START, THIRST_END);
+        g2.drawString(label, x + 24, y); 
     }
 
     private void drawModernBar(Graphics2D g2, int x, int y, int w, String label, String icon, int val, int max, Color start, Color end) {
