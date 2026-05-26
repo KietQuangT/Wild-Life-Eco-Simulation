@@ -1,4 +1,4 @@
-package UIandRender;
+package UIandRender.Card;
 
 import java.awt.Color;
 import java.awt.Font;

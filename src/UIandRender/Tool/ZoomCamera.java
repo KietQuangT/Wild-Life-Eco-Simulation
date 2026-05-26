@@ -1,6 +1,7 @@
-package UIandRender;
+package UIandRender.Tool;
 
 import Environment.Environment;
+
 import java.awt.Graphics2D;
 
 public class ZoomCamera {

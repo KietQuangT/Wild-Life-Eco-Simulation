@@ -1,4 +1,4 @@
-package UIandRender;
+package UIandRender.Card;
 import java.util.List;
 
 import Entity.Entity;

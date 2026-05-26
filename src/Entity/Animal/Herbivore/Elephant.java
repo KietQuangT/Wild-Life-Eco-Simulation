@@ -1,12 +1,11 @@
-package Entity.Animal;
+package Entity.Animal.Herbivore;
 import java.awt.Color;
+import java.util.List;
 
+import Entity.Entity;
 import Environment.Environment;
 import SurvivalStrategy.HunterStrategy;
 import SurvivalStrategy.PassiveStrategy;
-import Entity.Entity;
- 
-import java.util.List;
 
 public class Elephant extends Herbivore {
     public Elephant(double x, double y, Environment env) {

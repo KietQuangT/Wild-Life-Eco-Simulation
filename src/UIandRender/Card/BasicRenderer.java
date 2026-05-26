@@ -1,4 +1,4 @@
-package UIandRender;
+package UIandRender.Card;
 
 import java.awt.BasicStroke;
 import java.awt.Color;
@@ -30,17 +30,21 @@ import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 
 import Entity.Entity;
-import Entity.Animal.Animal;       
-import Entity.Animal.Carnivore;
-import Entity.Animal.Fish;
-import Entity.Animal.Herbivore;
+import Entity.Animal.Animal;
+import Entity.Animal.Carnivore.Carnivore;
+import Entity.Animal.Herbivore.Fish;
+import Entity.Animal.Herbivore.Herbivore;
 import Entity.Obtacle.Stone;
 import Entity.Plant.Plant;
 import Entity.Plant.SeedlingTree;
 import Environment.Environment;
 import Environment.Map;
 import SimulationEngine.SimulationEngine;
-import UIandRender.SpawnToolbar.Mode;
+import UIandRender.Tool.EntityPopup;
+import UIandRender.Tool.SpawnToolbar;
+import UIandRender.Tool.SpawnToolbar.Mode;
+import UIandRender.Tool.StatPanel;
+import UIandRender.Tool.ZoomCamera;
 
 public class BasicRenderer extends JPanel implements IRenderer {
     private Environment currentEnv;

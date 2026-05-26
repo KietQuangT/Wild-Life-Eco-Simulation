@@ -1,12 +1,15 @@
-package UIandRender;
+package UIandRender.Tool;
 
-import java.awt.*;
+import java.awt.BasicStroke;
+import java.awt.Color;
+import java.awt.Font;
+import java.awt.GradientPaint;
+import java.awt.Graphics2D;
+
 import Entity.Entity;
 import Entity.Animal.Animal;
-import Entity.Animal.Carnivore;
-import Entity.Animal.Herbivore;
-import Entity.Plant.Tree;
-import Entity.Plant.Grass;
+import Entity.Animal.Carnivore.Carnivore;
+import Entity.Animal.Herbivore.Herbivore;
 import Environment.Environment; // THÊM IMPORT: Để sử dụng lớp Environment lấy thông tin bản đồ
 import Environment.Map;         // THÊM IMPORT: Để ép kiểu sang lớp Map lấy hình ảnh gốc
 

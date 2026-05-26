@@ -4,10 +4,10 @@ import java.util.List;
 import java.util.function.BiFunction;
 
 import Entity.Entity;
-import Entity.Animal.Elephant;
-import Entity.Animal.Fish;
-import Entity.Animal.Rabbit;
-import Entity.Animal.Wolf;
+import Entity.Animal.Carnivore.Wolf;
+import Entity.Animal.Herbivore.Elephant;
+import Entity.Animal.Herbivore.Fish;
+import Entity.Animal.Herbivore.Rabbit;
 import Entity.Obtacle.Stone;
 import Entity.Plant.Alga;
 import Entity.Plant.Grass;
@@ -15,7 +15,7 @@ import Entity.Plant.MatureTree;
 import Entity.Plant.SeedlingTree;
 import Environment.Environment;
 import Environment.Map;
-import UIandRender.IRenderer;
+import UIandRender.Card.IRenderer;
 
 public class SimulationEngine {
     private Environment env;

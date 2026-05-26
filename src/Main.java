@@ -7,9 +7,9 @@ import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 
 import SimulationEngine.SimulationEngine;
-import UIandRender.BasicRenderer;
-import UIandRender.Menu;
-import UIandRender.Setup;
+import UIandRender.Card.BasicRenderer;
+import UIandRender.Card.Menu;
+import UIandRender.Card.Setup;
 
 public class Main {
 

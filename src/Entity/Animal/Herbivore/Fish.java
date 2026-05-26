@@ -1,7 +1,8 @@
-package Entity.Animal;
+package Entity.Animal.Herbivore;
 import java.awt.Color;
 
 import Entity.Entity;
+import Entity.Animal.Animal;
 import Environment.Environment;
 import SurvivalStrategy.PassiveStrategy;
 

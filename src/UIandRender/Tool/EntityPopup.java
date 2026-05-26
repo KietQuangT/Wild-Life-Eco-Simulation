@@ -1,9 +1,14 @@
-package UIandRender;
+package UIandRender.Tool;
 
-import java.awt.*;
+import java.awt.BasicStroke;
+import java.awt.Color;
+import java.awt.Font;
+import java.awt.FontMetrics;
+import java.awt.Graphics2D;
+
 import Entity.Entity;
-import Entity.Animal.Carnivore;
-import Entity.Animal.Herbivore;
+import Entity.Animal.Carnivore.Carnivore;
+import Entity.Animal.Herbivore.Herbivore;
 
 public class EntityPopup {
     private static final Color BG_DARK = new Color(28, 32, 38, 220);

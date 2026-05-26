@@ -1,4 +1,4 @@
-package UIandRender;
+package UIandRender.Tool;
 
 import java.awt.BasicStroke;
 import java.awt.Color;

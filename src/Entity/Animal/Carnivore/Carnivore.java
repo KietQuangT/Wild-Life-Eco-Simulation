@@ -1,8 +1,11 @@
-package Entity.Animal;
+package Entity.Animal.Carnivore;
 
 import java.util.List;
 
 import Entity.Entity;
+import Entity.Animal.Animal;
+import Entity.Animal.Herbivore.Elephant;
+import Entity.Animal.Herbivore.Herbivore;
 import Environment.Environment;
 import SurvivalStrategy.HunterStrategy;
 import SurvivalStrategy.PassiveStrategy;

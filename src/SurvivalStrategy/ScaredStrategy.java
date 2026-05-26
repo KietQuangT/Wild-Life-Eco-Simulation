@@ -1,14 +1,14 @@
 package SurvivalStrategy;
 
+import java.util.List;
+
 import Entity.Entity;
 import Entity.Animal.Animal;
-import Entity.Animal.Carnivore;
-import Entity.Animal.Herbivore; // Cần import thêm Herbivore
-import Entity.Animal.Elephant;  // Cần import thêm Elephant
+import Entity.Animal.Carnivore.Carnivore;
+import Entity.Animal.Herbivore.Elephant;
+import Entity.Animal.Herbivore.Herbivore;
 import Environment.Environment;
 import Vector2D.Vector2D;
-
-import java.util.List;
 
 public class ScaredStrategy implements SurvivalStrategy {
 

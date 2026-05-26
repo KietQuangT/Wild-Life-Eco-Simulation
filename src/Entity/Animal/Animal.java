@@ -3,6 +3,9 @@ package Entity.Animal;
 import java.util.List;
 
 import Entity.Entity;
+import Entity.Animal.Carnivore.Wolf;
+import Entity.Animal.Herbivore.Herbivore;
+import Entity.Animal.Herbivore.Rabbit;
 import Entity.Obtacle.Stone;
 import Entity.Plant.Grass;
 import Entity.Plant.Tree;

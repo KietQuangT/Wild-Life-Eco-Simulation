@@ -1,8 +1,8 @@
 package Environment;
 
 import Entity.Animal.Animal;
-import Entity.Animal.Rabbit;
-import Entity.Animal.Wolf;
+import Entity.Animal.Carnivore.Wolf;
+import Entity.Animal.Herbivore.Rabbit;
 import Vector2D.Vector2D;
 import java.awt.Color;
 import java.awt.image.BufferedImage;
