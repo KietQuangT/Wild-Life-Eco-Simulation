@@ -4,13 +4,10 @@ import java.awt.Color;
 import Entity.Entity;
 import Environment.Environment;
 import SurvivalStrategy.PassiveStrategy;
-import Vector2D.Vector2D;
 
 
 
 public class Fish extends Animal {
-
-    private static final double LAND_REPULSION_MULTIPLIER = 6.0; // đẩy khỏi đất liền
 
     public Fish (double x, double y, Environment env) {
         super(x,y,env);	

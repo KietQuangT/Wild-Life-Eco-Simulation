@@ -35,21 +35,6 @@ public abstract class Herbivore extends Animal {
         return false;
     }
 
-    private static boolean listHasLiveThreat(List<Entity> list, Entity self) {
-        if (list == null || list.isEmpty()) {
-            return false;
-        }
-        if (self instanceof Elephant) {
-            return false; // Voi không sợ ai
-        }
-        for (Entity e : list) {
-            if (e != self && e.isAlive() && e instanceof Animal && ((Animal) e).isThreat()) {
-                return true;
-            }
-        }
-        return false;
-    }
-
     @Override
     public double getPredatorAwarenessRadius() {
         if (getCurrentStrategy() instanceof ScaredStrategy) {

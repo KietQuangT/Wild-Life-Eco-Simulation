@@ -3,7 +3,8 @@ package SurvivalStrategy;
 import Entity.Entity;
 import Entity.Animal.Animal;
 import Entity.Animal.Carnivore;
-import Entity.Animal.Elephant;
+import Entity.Animal.Herbivore; // Cần import thêm Herbivore
+import Entity.Animal.Elephant;  // Cần import thêm Elephant
 import Environment.Environment;
 import Vector2D.Vector2D;
 
@@ -15,6 +16,32 @@ public class ScaredStrategy implements SurvivalStrategy {
 
     /** Làm mượt hướng chạy (0..1): càng cao càng bám nhanh hướng mới, càng thấp càng ít giật. */
     private static final double TURN_SMOOTHING = 0.22;
+
+    /**
+     * Hàm định nghĩa quy luật sợ hãi trong hệ sinh thái.
+     */
+    private boolean isAfraidOf(Animal me, Entity threat) {
+        // 1. Voi không sợ ai
+        if (me instanceof Elephant) {
+            return false; 
+        }
+
+        // 2. Thỏ (Động vật ăn cỏ, không phải Voi) chỉ sợ Sói
+        if (me instanceof Herbivore && !(me instanceof Elephant)) {
+            if (threat instanceof Carnivore) {
+                return true;
+            }
+        }
+
+        // 3. Sói (Động vật ăn thịt) chỉ sợ Voi
+        if (me instanceof Carnivore) {
+            if (threat instanceof Elephant) {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     @Override
     public void executeAction(Animal animal, Environment env) {
@@ -28,17 +55,16 @@ public class ScaredStrategy implements SurvivalStrategy {
 
         if (entitiesInRadius != null) {
             for (Entity entity : entitiesInRadius) {
-                if (entity == animal || !entity.isAlive() || !(entity instanceof Carnivore)) {
+                // Bỏ qua nếu là chính mình hoặc thực thể đã chết
+                if (entity == animal || !entity.isAlive()) {
                     continue;
                 }
 
-                if (!(entity instanceof Animal) || !((Animal) entity).isThreat()) {
-                    continue;
+                // KIỂM TRA QUY LUẬT SỢ HÃI TẠI ĐÂY
+                if (!isAfraidOf(animal, entity)) {
+                    continue; // Nếu không sợ thì bỏ qua, không tính lực chạy trốn
                 }
-                // Voi không sợ voi
-                if (animal instanceof Elephant && entity instanceof Elephant) {
-                    continue;
-                }
+
                 Vector2D predatorPos = new Vector2D(entity.getX(), entity.getY());
                 Vector2D pushAway = myPos.subtract(predatorPos);
                 double distance = pushAway.length();
@@ -95,7 +121,6 @@ public class ScaredStrategy implements SurvivalStrategy {
 
         if (!success) {
                 currentDirection = new Vector2D(-currentDirection.y, currentDirection.x);
-         
         } 
     }
 }

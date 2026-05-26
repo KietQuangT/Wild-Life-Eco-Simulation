@@ -42,6 +42,7 @@ public class HunterStrategy implements SurvivalStrategy {
                 return;
             }
             Vector2D targetPos = new Vector2D(target.getX(), target.getY());
+            // Lực hút tới mồi đang có độ lớn là 2.0
             chaseForce = targetPos.subtract(myPos).normalize().multiply(2.0); 
         } else {
             if (currentDirection.length() == 0) {
@@ -51,9 +52,17 @@ public class HunterStrategy implements SurvivalStrategy {
             chaseForce = currentDirection;
         }
 
-        // SỬA ĐIỂM 1: Tăng sức mạnh của lực né tránh (nhân thêm một hằng số, ví dụ 3.0 hoặc 5.0)
-        // Nếu getObstacleAvoidanceVector trả về vector quá nhỏ, nó sẽ không thắng được chaseForce
-        Vector2D avoidForce = animal.getObstacleAvoidanceVector(30).multiply(4.0); 
+        // SỬA ĐIỂM 1: Điều chỉnh linh hoạt lực né tránh để không áp đảo lực săn mồi
+        Vector2D avoidForce;
+        if (target != null) {
+            // Khi đang săn mồi: Lực né max = 0.9 * 1.5 = 1.35.
+            // Vì 1.35 < 2.0 (lực hút mồi), thú vẫn sẽ có xu hướng tịnh tiến vào mồi
+            // nhưng vẫn giữ được một chút lực đẩy để trượt (slide) men theo bờ hồ/viền map.
+            avoidForce = animal.getObstacleAvoidanceVector(30).multiply(1.5); 
+        } else {
+            // Khi đi dạo (không có target): Né tường/hồ mạnh hơn để đi mượt mà ở khu vực trống
+            avoidForce = animal.getObstacleAvoidanceVector(30).multiply(2.0);
+        }
         
         Vector2D combined = chaseForce.add(avoidForce);
         Vector2D finalDirection;
@@ -69,16 +78,14 @@ public class HunterStrategy implements SurvivalStrategy {
 
         boolean success = animal.move(currentDirection.x * animal.getSpeed(), currentDirection.y * animal.getSpeed());
 
-        // SỬA ĐIỂM 2: Xử lý khi di chuyển thất bại (bị kẹt vào cây hoặc biên)
+        // SỬA ĐIỂM 2: Xử lý khi di chuyển thất bại
         if (!success) {
             double angle;
             if (target != null) {
-                // Nếu đang đuổi mồi mà đâm vào tường/cây -> Rẽ sang một góc 90 độ (trái hoặc phải) để lách
                 double currentAngle = Math.atan2(currentDirection.y, currentDirection.x);
                 double turnAngle = (Math.random() > 0.5) ? (Math.PI / 2) : (-Math.PI / 2);
                 angle = currentAngle + turnAngle;
             } else {
-                // Nếu đang đi dạo mà đâm tường -> Quay mặt ngẫu nhiên
                 angle = Math.random() * 2 * Math.PI;
             }
             currentDirection = new Vector2D(Math.cos(angle), Math.sin(angle));

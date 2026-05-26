@@ -41,11 +41,6 @@ public abstract class Animal extends Entity {
     protected boolean canTraverseWater() {
         return false;
     }
-
-    public boolean isThreat() {
-        return false;
-    }
-
     public boolean isGrabbed() { return isGrabbed; }
     public void setGrabbed(boolean grabbed) { this.isGrabbed = grabbed; }
 
@@ -94,14 +89,7 @@ public abstract class Animal extends Entity {
         List<Entity> allEntities = this.env.getEntities();
         for (Entity other : allEntities) {
             if (this == other || !other.isAlive()) continue;
-            if (this instanceof Elephant) {
-                // Voi ưu tiên di chuyển — bỏ qua va chạm với mọi Animal khác
-                // Kẻ khác phải tự né khi thấy voi qua ScaredStrategy
-                if (other instanceof Animal) {
-                    continue;
-                }
-            }
-            if (this instanceof Carnivore && other instanceof Herbivore) continue;
+            if (this instanceof Wolf && other instanceof Rabbit) continue;
             if (this instanceof Herbivore && other instanceof Grass) continue;
             if (this.getClass() == other.getClass()) continue;
             if (other instanceof Grass) continue;
@@ -196,35 +184,55 @@ public abstract class Animal extends Entity {
         Vector2D avoidanceVector = new Vector2D(0, 0);
         List<Entity> nearbyEntities = this.env.getEntitiesInRadius(this.x, this.y, radarRadius);
         Vector2D myPos = new Vector2D(this.x, this.y);
+        
+        // QUAN TRỌNG: Lực đẩy tối đa phải NHỎ HƠN 1.0 để lực hút mồi (Seek) có thể thắng được!
+        double OBSTACLE_FORCE_MULTIPLIER = 0.85; 
 
+        // 1. Tránh cây (Giữ nguyên Linear Falloff)
         for (Entity other : nearbyEntities) {
             if (other instanceof Tree) {
                 Vector2D treePos = new Vector2D(other.getX(), other.getY());
                 Vector2D pushDir = myPos.subtract(treePos);
                 double distance = pushDir.length();
-                if (distance > 0) {
-                    double pushForce = radarRadius / distance;
-                    avoidanceVector = avoidanceVector.add(pushDir.normalize().multiply(pushForce));
+                
+                if (distance > 0 && distance < radarRadius) {
+                    double pushForce = (radarRadius - distance) / radarRadius;
+                    avoidanceVector = avoidanceVector.add(pushDir.normalize().multiply(pushForce * OBSTACLE_FORCE_MULTIPLIER));
                 }
             }
         }
 
+        // 2. Tránh hồ
         if (!canTraverseWater()) {
             Vector2D waterAvoid = this.env.getWaterAvoidanceVector(this.x, this.y, radarRadius);
-            avoidanceVector = avoidanceVector.add(waterAvoid.multiply(LAKE_STEERING_MULTIPLIER));
+            // FIX LỖI HỒ: Hàm getWaterAvoidanceVector của bạn có thể đang sinh ra lực đẩy vô hạn.
+            // Ta bắt buộc phải chuẩn hóa (normalize) và ép nó về mức an toàn (0.85)
+            if (waterAvoid.length() > 0) {
+                waterAvoid = waterAvoid.normalize().multiply(OBSTACLE_FORCE_MULTIPLIER * LAKE_STEERING_MULTIPLIER);
+                avoidanceVector = avoidanceVector.add(waterAvoid);
+            }
         }
 
+        // 3. Tránh viền map (Dùng bán kính nhỏ)
         double pushX = 0, pushY = 0;
-        double minSafeDist = 0.1;
+        double BORDER_RADAR = (this.size / 2.0) + 15.0; 
 
-        if (this.x < radarRadius) pushX += radarRadius / Math.max(this.x, minSafeDist);
+        if (this.x < BORDER_RADAR) pushX += ((BORDER_RADAR - this.x) / BORDER_RADAR) * OBSTACLE_FORCE_MULTIPLIER;
         double distRight = this.env.getWidth() - this.x;
-        if (distRight < radarRadius) pushX -= radarRadius / Math.max(distRight, minSafeDist);
-        if (this.y < radarRadius) pushY += radarRadius / Math.max(this.y, minSafeDist);
+        if (distRight < BORDER_RADAR) pushX -= ((BORDER_RADAR - distRight) / BORDER_RADAR) * OBSTACLE_FORCE_MULTIPLIER;
+
+        if (this.y < BORDER_RADAR) pushY += ((BORDER_RADAR - this.y) / BORDER_RADAR) * OBSTACLE_FORCE_MULTIPLIER;
         double distBottom = this.env.getHeight() - this.y;
-        if (distBottom < radarRadius) pushY -= radarRadius / Math.max(distBottom, minSafeDist);
+        if (distBottom < BORDER_RADAR) pushY -= ((BORDER_RADAR - distBottom) / BORDER_RADAR) * OBSTACLE_FORCE_MULTIPLIER;
 
         avoidanceVector = avoidanceVector.add(new Vector2D(pushX, pushY));
+        
+        // 4. CHỐT CHẶN CUỐI CÙNG (CLAMP TỔNG)
+        // Dù bị ép góc giữa hồ, cây và tường cùng lúc, tổng lực đẩy KHÔNG BAO GIỜ được vượt quá 0.9.
+        // Điều này đảm bảo thú bị làm chậm lại, trượt men theo viền, nhưng luôn có thể tiến tới đích.
+        if (avoidanceVector.length() > 0.9) {
+            avoidanceVector = avoidanceVector.normalize().multiply(0.9);
+        }
+
         return avoidanceVector;
-    }
-}
+    }}

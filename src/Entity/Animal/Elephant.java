@@ -48,21 +48,5 @@ public class Elephant extends Herbivore {
             }
         }
     }
-    
-    // Voi ăn nhanh hơn thỏ (+50 thay vì +30)
-    @Override
-    public void finishEating() {
-        if (targetFood != null && targetFood.isAlive() && this.isCloseEnoughToEat(targetFood)) {
-            this.hunger += 50;
-            targetFood.setAlive(false);
-        }
-        this.targetFood = null;
-    }
-
-    // con nào cũng sợ voi
-    @Override
-    public boolean isThreat() {
-        return true;
-    }
 }
 
