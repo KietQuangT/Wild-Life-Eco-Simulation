@@ -3,6 +3,7 @@ package Entity.Animal;
 import java.util.List;
 
 import Entity.Entity;
+import Entity.Obtacle.Stone;
 import Entity.Plant.Grass;
 import Entity.Plant.Tree;
 import Environment.Environment;
@@ -90,6 +91,7 @@ public abstract class Animal extends Entity {
         for (Entity other : allEntities) {
             if (this == other || !other.isAlive()) continue;
             if (this instanceof Wolf && other instanceof Rabbit) continue;
+            if (other instanceof Tree && !((Tree) other).isSolidObstacle()) continue;
             if (this instanceof Herbivore && other instanceof Grass) continue;
             if (this.getClass() == other.getClass()) continue;
             if (other instanceof Grass) continue;
@@ -190,9 +192,10 @@ public abstract class Animal extends Entity {
 
         // 1. Tránh cây (Giữ nguyên Linear Falloff)
         for (Entity other : nearbyEntities) {
-            if (other instanceof Tree) {
-                Vector2D treePos = new Vector2D(other.getX(), other.getY());
-                Vector2D pushDir = myPos.subtract(treePos);
+            if (other instanceof Tree || other instanceof Stone) {
+                if (other instanceof Tree && !((Tree) other).isSolidObstacle()) continue;
+                Vector2D obstaclePos = new Vector2D(other.getX(), other.getY());
+                Vector2D pushDir = myPos.subtract(obstaclePos);
                 double distance = pushDir.length();
                 
                 if (distance > 0 && distance < radarRadius) {

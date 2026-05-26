@@ -61,8 +61,8 @@ public class Main {
             int fish=setupScreen.getFishCount();
             int alga=setupScreen.getAlgaCount();
             int elephant=setupScreen.getElephantCount();
-
-            startGame(forest, lake, rabbits, wolves, trees, grass,fish,alga,elephant);
+            int stones=setupScreen.getStoneCount();
+            startGame(forest, lake, rabbits, wolves, trees, grass,fish,alga,elephant,stones);
         });
 
         setupScreen.getReturnButton().addActionListener(e -> cardLayout.show(cardPanel, "MENU"));
@@ -83,7 +83,7 @@ public class Main {
         );
     }
 
-    private void startGame(double forest, double lake, int rabbits, int wolves, int trees, int grass,int fish,int alga, int elephant) {
+    private void startGame(double forest, double lake, int rabbits, int wolves, int trees, int grass,int fish,int alga, int elephant,int stones) {
         stopEngine();
         cardLayout.show(cardPanel, "GAME");
 
@@ -96,7 +96,8 @@ public class Main {
 
         // Khởi tạo luồng Engine mới
         new Thread(() -> {
-            engine = new SimulationEngine(gameScreen, winW, winH, forest, lake, rabbits, wolves, trees, grass, fish,alga, elephant);
+            engine = new SimulationEngine(gameScreen, winW, winH, forest, lake, rabbits, wolves, trees, grass, fish,alga, elephant,stones);
+            gameScreen.setEngine(engine);
             engine.gameLoop();
         }).start();
     }
@@ -105,6 +106,7 @@ public class Main {
         if (engine != null) {
             engine.stopEngine();
             engine = null;
+            gameScreen.setEngine(null);
         }
     }
 

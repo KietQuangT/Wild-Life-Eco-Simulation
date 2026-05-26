@@ -2,17 +2,13 @@ package UIandRender;
 
 import java.awt.Color;
 import java.awt.Font;
-import java.awt.Graphics;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.image.BufferedImage;
-import java.io.File;
-import java.io.IOException;
 
-import javax.imageio.ImageIO;
 import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
@@ -37,6 +33,7 @@ public class Setup extends JPanel {
     private JSpinner fishSpinner;
     private JSpinner algaSpinner;
     private JSpinner elephantSpinner;
+    private JSpinner stoneSpinner;
 
     private JButton defaultButton;
     private JButton enterButton;
@@ -94,6 +91,7 @@ public class Setup extends JPanel {
         fishSpinner  = new JSpinner(new SpinnerNumberModel(5, 0, 100, 1));
         algaSpinner  = new JSpinner(new SpinnerNumberModel(10, 0, 200, 1));
         elephantSpinner  = new JSpinner(new SpinnerNumberModel(3, 0, 20, 1));
+        stoneSpinner = new JSpinner(new SpinnerNumberModel(8, 0, 100, 1));
         defaultButton = new JButton("As Defaults");
         enterButton = new JButton("Enter");
         returnButton=new JButton("Return");
@@ -118,6 +116,7 @@ public class Setup extends JPanel {
         addLabelAndComponent("Fish Count:", fishSpinner, gbc, font, textColor, row++);
         addLabelAndComponent("Alga Count:", algaSpinner, gbc, font, textColor, row++);
         addLabelAndComponent("Elephant Count:", elephantSpinner, gbc, font, textColor, row++);
+        addLabelAndComponent("Stone Count:", stoneSpinner, gbc, font, textColor, row++);
         // Nút bấm
         gbc.gridy = row;
         gbc.gridx = 0;
@@ -138,7 +137,8 @@ public class Setup extends JPanel {
                 grassSpinner.setValue(15);
                 fishSpinner.setValue(5);
                 algaSpinner.setValue(10);
-                 elephantSpinner.setValue(3);
+                elephantSpinner.setValue(3);
+                stoneSpinner.setValue(8);
                 updateMeadowLabel(); // Cập nhật lại chữ khi bấm mặc định
             }
         });
@@ -198,4 +198,5 @@ public class Setup extends JPanel {
     public int getFishCount()  { return (int) fishSpinner.getValue(); }
     public int getAlgaCount()  { return (int) algaSpinner.getValue(); }
     public int getElephantCount()  { return (int) elephantSpinner.getValue(); }
+    public int getStoneCount() { return (int) stoneSpinner.getValue(); }
 }

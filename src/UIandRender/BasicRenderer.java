@@ -34,9 +34,13 @@ import Entity.Animal.Animal;
 import Entity.Animal.Carnivore;
 import Entity.Animal.Fish;
 import Entity.Animal.Herbivore;
+import Entity.Obtacle.Stone;
 import Entity.Plant.Plant;
+import Entity.Plant.SeedlingTree;
 import Environment.Environment;
 import Environment.Map;
+import SimulationEngine.SimulationEngine;
+import UIandRender.SpawnToolbar.Mode;
 
 public class BasicRenderer extends JPanel implements IRenderer {
     private Environment currentEnv;
@@ -62,6 +66,10 @@ public class BasicRenderer extends JPanel implements IRenderer {
     private JButton btnZoomIn, btnZoomOut;
     private static final Color HIGHLIGHT_RING = new Color(255, 220, 50, 200);
 
+    // --- Spawn Toolbar ---
+    private SpawnToolbar spawnToolbar;
+    private SimulationEngine engine;
+
     public BasicRenderer() {
         this.setLayout(null);
 
@@ -85,6 +93,17 @@ public class BasicRenderer extends JPanel implements IRenderer {
         btnZoomOut.addActionListener(e -> smartZoom(1.0 / ZoomCamera.ZOOM_STEP));
         this.add(btnZoomOut);
 
+        // --- Spawn Toolbar (mầm cây + đá) ---
+        spawnToolbar = new SpawnToolbar();
+        spawnToolbar.setBounds(180, 8, 116, 50);
+        spawnToolbar.setOnModeChanged(mode -> {
+            setCursor(mode != Mode.NONE
+                    ? Cursor.getPredefinedCursor(Cursor.CROSSHAIR_CURSOR)
+                    : Cursor.getDefaultCursor());
+            repaint();
+        });
+        this.add(spawnToolbar);
+
         // Zoom bằng con lăn chuột
         this.addMouseWheelListener(e -> {
             double factor = (e.getWheelRotation() < 0) ? ZoomCamera.ZOOM_STEP : 1.0 / ZoomCamera.ZOOM_STEP;
@@ -100,14 +119,18 @@ public class BasicRenderer extends JPanel implements IRenderer {
                     panDragStart = e.getPoint();
                     isDragging = false;
                 } else if (SwingUtilities.isRightMouseButton(e)) {
-                    // Nhấn giữ chuột phải để xem nhanh (Peek)
-                    savedSelectedEntity = selectedEntity;
-                    savedSidebarVisible = sidebarVisible;
-                    Entity hit = findEntityAt(e.getX(), e.getY());
-                    if (hit != null) {
-                        selectedEntity = hit;
-                        sidebarVisible = true;
-                        repaint();
+                    if (spawnToolbar.getActiveMode() != Mode.NONE) {
+                        handleSpawnClick(e.getX(), e.getY());
+                    } else {
+                        // Nhấn giữ chuột phải để xem nhanh (Peek)
+                        savedSelectedEntity = selectedEntity;
+                        savedSidebarVisible = sidebarVisible;
+                        Entity hit = findEntityAt(e.getX(), e.getY());
+                        if (hit != null) {
+                            selectedEntity = hit;
+                            sidebarVisible = true;
+                            repaint();
+                        }
                     }
                 }
             }
@@ -119,10 +142,12 @@ public class BasicRenderer extends JPanel implements IRenderer {
                     if (!isDragging) handleLeftClick(e.getX(), e.getY());
                     isDragging = false; 
                 } else if (SwingUtilities.isRightMouseButton(e)) {
-                    // Thả chuột phải trả lại trạng thái cũ
-                    selectedEntity = savedSelectedEntity;
-                    sidebarVisible = savedSidebarVisible;
-                    repaint();
+                    if (spawnToolbar.getActiveMode() == Mode.NONE) {
+                        // Thả chuột phải trả lại trạng thái cũ (Peek mode)
+                        selectedEntity = savedSelectedEntity;
+                        sidebarVisible = savedSidebarVisible;
+                        repaint();
+                    }
                 }
             }
         });
@@ -164,6 +189,8 @@ public class BasicRenderer extends JPanel implements IRenderer {
         this.onResume = resume;
     }
     public void setOnReturnToMenu(Runnable action) { this.onReturnToMenu = action; }
+
+    public void setEngine(SimulationEngine engine) { this.engine = engine; }
 
     private Entity findEntityAt(int screenX, int screenY) {
         if (currentEntities == null) return null;
@@ -265,9 +292,49 @@ public class BasicRenderer extends JPanel implements IRenderer {
         }
 
         drawClock(g2);
+
+        // 5. Vẽ thanh hướng dẫn nếu đang ở spawn mode
+        if (spawnToolbar.getActiveMode() != Mode.NONE) {
+            drawSpawnModeOverlay(g2);
+        }
     }
 
     // --- Các hàm hỗ trợ vẽ và tính toán ---
+
+    private void handleSpawnClick(int screenX, int screenY) {
+        if (engine == null) return;
+        double worldX = (screenX - camera.getPanX()) / camera.getZoomScale();
+        double worldY = (screenY - camera.getPanY()) / camera.getZoomScale();
+
+        Mode mode = spawnToolbar.getActiveMode();
+        boolean ok;
+        if (mode == Mode.SEEDLING) {
+            ok = engine.spawnEntityAt(worldX, worldY,
+                    (x, y) -> new SeedlingTree(x, y, engine.getEnvironment()), true);
+        } else {
+            ok = engine.spawnEntityAt(worldX, worldY,
+                    (x, y) -> new Stone(x, y, engine.getEnvironment()), true);
+        }
+        spawnToolbar.flashFeedback(ok);
+        repaint();
+    }
+
+    private void drawSpawnModeOverlay(Graphics2D g2) {
+        Mode mode = spawnToolbar.getActiveMode();
+        String label = (mode == Mode.SEEDLING)
+                ? "🌱  Spawn Mode: Mầm Cây  |  Click phải để đặt  |  Click nút để thoát"
+                : "🪨  Spawn Mode: Đá  |  Click phải để đặt  |  Click nút để thoát";
+
+        g2.setFont(new Font("Segoe UI", Font.BOLD, 14));
+        int textW = g2.getFontMetrics().stringWidth(label);
+        int barX = (getWidth() - textW) / 2 - 14;
+        int barY = getHeight() - 70;
+        g2.setColor(new Color(20, 20, 20, 170));
+        g2.fillRoundRect(barX, barY, textW + 28, 30, 12, 12);
+        g2.setColor(mode == Mode.SEEDLING ? new Color(100, 230, 120) : new Color(180, 180, 200));
+        g2.drawString(label, barX + 14, barY + 20);
+    }
+
     private void drawClock(Graphics2D g2) {
         if (currentEnv == null || currentEnv.getClock() == null) return;
         String timeStr = currentEnv.getClock().getTimeString();

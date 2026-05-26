@@ -1,17 +1,21 @@
 package SimulationEngine;
 
-import Environment.*;
-import java.util.function.BiFunction;
 import java.util.List;
-import UIandRender.*;
-import Entity.*;
+import java.util.function.BiFunction;
+
+import Entity.Entity;
 import Entity.Animal.Elephant;
 import Entity.Animal.Fish;
 import Entity.Animal.Rabbit;
 import Entity.Animal.Wolf;
+import Entity.Obtacle.Stone;
 import Entity.Plant.Alga;
 import Entity.Plant.Grass;
-import Entity.Plant.Tree;
+import Entity.Plant.MatureTree;
+import Entity.Plant.SeedlingTree;
+import Environment.Environment;
+import Environment.Map;
+import UIandRender.IRenderer;
 
 public class SimulationEngine {
     private Environment env;
@@ -27,18 +31,20 @@ public class SimulationEngine {
     }
 
     public SimulationEngine(IRenderer currentRenderer,int Weight,int Height, double forestRatio, double lakeRatio, int numRabbits,
-            int numWolves, int numTrees, int numGrass, int numFish, int numAlga, int numElephants) {
+            int numWolves, int numTrees, int numGrass, int numFish, int numAlga, int numElephants,int numStones) {
         env = new Map(Weight, Height, forestRatio / 100, lakeRatio / 100);
         this.renderer = currentRenderer;
         this.targetGrassCount = numGrass;
         // Sinh sản ngẫu nhiên với thuật toán an toàn
         spawnRandom(numRabbits, (x, y) -> new Rabbit(x, y, env), true);
         spawnRandom(numWolves, (x, y) -> new Wolf(x, y, env), true);
-        spawnRandom(numTrees, (x, y) -> new Tree(x, y, env), true);
+        spawnRandom(3, (x, y) -> new SeedlingTree(x, y, env), true);
+        spawnRandom(numTrees-3, (x, y) -> new MatureTree(x, y, env), true);
         spawnRandom(targetGrassCount, (x, y) -> new Grass(x, y, env), true);
         spawnRandom(numFish, (x, y) -> new Fish(x, y, env), false);
         spawnRandom(numAlga, (x, y) -> new Alga(x, y, env), false);
         spawnRandom(numElephants, (x, y) -> new Elephant(x, y, env), true);
+        spawnRandom(numStones, (x, y) -> new Stone(x, y, env), true);
     }
 
     public void gameLoop() {
@@ -175,5 +181,53 @@ public class SimulationEngine {
     // Hàm gọi khi muốn dọn dẹp Engine
     public void stopEngine() {
         this.isRunning = false;
+    }
+
+    // =========================================================================
+    // SPAWN THỦ CÔNG TẠI VỊ TRÍ CHỈ ĐỊNH (dùng cho nút bấm spawn seedling/stone)
+    // =========================================================================
+
+    /**
+     * Spawn 1 entity tại toạ độ world (worldX, worldY).
+     * Trả về true nếu thành công, false nếu vị trí bị trùng hoặc sai địa hình.
+     *
+     * @param worldX       toạ độ X trên bản đồ
+     * @param worldY       toạ độ Y trên bản đồ
+     * @param factory      lambda tạo entity: (x, y) -> Entity
+     * @param requireLand  true = phải là đất; false = phải là nước
+     */
+    public boolean spawnEntityAt(double worldX, double worldY,
+                                  BiFunction<Double, Double, Entity> factory,
+                                  boolean requireLand) {
+        // Tạo entity nháp để lấy kích thước
+        Entity dummy = factory.apply(worldX, worldY);
+        int size = dummy.getSize();
+        int radius = size / 2;
+
+        // Giới hạn trong bản đồ
+        if (worldX - radius < 0 || worldX + radius > env.getWidth()
+                || worldY - radius < 0 || worldY + radius > env.getHeight()) {
+            return false;
+        }
+
+        // Kiểm tra địa hình
+        boolean onLand = env.onLand((int) worldX, (int) worldY);
+        if (onLand != requireLand) {
+            return false;
+        }
+
+        // Kiểm tra va chạm với các entity đang sống
+        if (!isValidSpawnSpot(worldX, worldY, size)) {
+            return false;
+        }
+
+        // Tất cả hợp lệ → spawn thật
+        Entity newEntity = factory.apply(worldX, worldY);
+        env.spawnEntity(newEntity);
+        return true;
+    }
+
+    public Environment getEnvironment() {
+        return env;
     }
 }
