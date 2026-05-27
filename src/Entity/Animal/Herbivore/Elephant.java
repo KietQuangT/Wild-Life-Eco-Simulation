@@ -13,7 +13,7 @@ import SurvivalStrategy.PassiveStrategy;
 public class Elephant extends Herbivore {
     public Elephant(double x, double y, Environment env) {
         super(x, y, env);
-        this.speed = 0.7;
+        this.speed = 1.2;
         this.vision = 100;   
         this.hunger = 100;
         this.thirst = 100;

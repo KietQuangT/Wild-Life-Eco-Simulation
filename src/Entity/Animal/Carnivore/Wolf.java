@@ -11,7 +11,7 @@ public class Wolf extends Carnivore{
 		// TODO Auto-generated constructor stub
 		super(x,y,env);
 		this.buffForest=0.75;
-		this.speed=2.1;
+		this.speed=2.3;
 		this.thirst=100;
 		this.hunger=100;
 		this.size=22;
