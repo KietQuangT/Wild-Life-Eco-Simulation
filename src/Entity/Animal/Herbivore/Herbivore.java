@@ -26,7 +26,6 @@ public abstract class Herbivore extends Animal {
 
     public Herbivore(double x, double y, Environment env) {
         super(x, y, env);
-        this.vision = 50;
     }
 
     private static boolean listHasLiveCarnivore(List<Entity> list, Entity self) {
@@ -56,7 +55,7 @@ public abstract class Herbivore extends Animal {
             this.thirst = this.maxThirst;
             if (this.currentStrategy instanceof FindWaterStrategy) {
                 this.setDrinking(false);
-                this.setCurrentStrategy(null); // Reset để check lại
+                this.setCurrentStrategy(null); 
             }
         }
         
@@ -70,17 +69,14 @@ public abstract class Herbivore extends Animal {
         boolean isActivelyThreatened = predatorInSight || (getCurrentStrategy() instanceof ScaredStrategy && predatorStillNearby);
 
         if (isActivelyThreatened) {
-            // Sói vẫn còn trong tầm nhìn -> Hoảng loạn tột độ, reset timer liên tục
             this.scaredCooldownTimer = MAX_SCARED_COOLDOWN;
         } else if (this.scaredCooldownTimer > 0) {
-            // Sói đã đi khuất -> Bắt đầu bình tĩnh lại dần dần
             this.scaredCooldownTimer--;
         }
 
-        // Quyết định chạy trốn dựa trên Timer (Chừng nào timer > 0 thì vẫn cắm đầu chạy)
         boolean shouldFlee = (this.scaredCooldownTimer > 0);
 
-        // --- 3. QUÉT TẦM NHÌN THỨC ĂN (Tối ưu: Chỉ quét khi không còn hoảng sợ) ---
+        // --- 3. QUÉT TẦM NHÌN THỨC ĂN ---
         boolean seeFood = false;
         if (inStrictVision != null && !shouldFlee) {
             for (Entity e : inStrictVision) {
@@ -91,29 +87,42 @@ public abstract class Herbivore extends Animal {
             }
         }
         
-        boolean isThirsty = (this.thirst <= 66.6) || (getCurrentStrategy() instanceof FindWaterStrategy);
-        
-        // --- 4. HỆ THỐNG ƯU TIÊN CHIẾN THUẬT ---
-        // Ưu tiên 1: Chạy trốn (Bảo toàn mạng sống quan trọng nhất)
+        // ==========================================
+        // 4. KHỐI AI THÔNG MINH: QUYẾT ĐỊNH SINH TỒN
+        // ==========================================
+        boolean emergencyHunger = this.hunger <= 20;
+        boolean emergencyThirst = this.thirst <= 20;
+        boolean prioritizeWater = false;
+        boolean prioritizeFood = false;
+
+        if (emergencyHunger || emergencyThirst) {
+            if (this.thirst < this.hunger) {
+                prioritizeWater = true; 
+            } else {
+                prioritizeFood = true;  
+            }
+        } else {
+            prioritizeWater = (this.thirst <= 66.6) || (this.currentStrategy instanceof FindWaterStrategy);
+            prioritizeFood = (this.hunger <= 60);
+        }
+
+        // --- 5. HỆ THỐNG ƯU TIÊN CHIẾN THUẬT ---
         if (shouldFlee) {
             this.setDrinking(false);
             if (!(getCurrentStrategy() instanceof ScaredStrategy)) {
                 setCurrentStrategy(new ScaredStrategy());
             }
         } 
-        // Ưu tiên 2: Tìm nước (Nếu khát và an toàn)
-        else if (isThirsty) {
+        else if (prioritizeWater) {
             if (!(getCurrentStrategy() instanceof FindWaterStrategy)) {
                 setCurrentStrategy(new FindWaterStrategy());
             }
         } 
-        // Ưu tiên 3: Tìm thức ăn (Nếu thấy cỏ)
-        else if (seeFood && this.hunger<=60) {
+        else if (prioritizeFood && seeFood) {
             if (!(getCurrentStrategy() instanceof HunterStrategy)) {
                 setCurrentStrategy(new HunterStrategy());
             }
         } 
-        // Ưu tiên 4: Đi lang thang
         else {
             if (!(getCurrentStrategy() instanceof PassiveStrategy)) {
                 setCurrentStrategy(new PassiveStrategy());

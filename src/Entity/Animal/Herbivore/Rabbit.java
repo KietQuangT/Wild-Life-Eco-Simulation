@@ -10,12 +10,13 @@ public class Rabbit extends Herbivore {
 		// TODO Auto-generated constructor stub
 		super(x,y,env);	
 		this.buffForest=1.5;
-		this.speed=1;
+		this.speed=2.0;
 		this.thirst=100;
 		this.hunger=100;
 		this.size=15;
 		this.color=Color.WHITE;
 		this.reproductionRate = 0.75;
+		this.vision=120;
 		this.setCurrentStrategy(new PassiveStrategy());
 	}
 	@Override

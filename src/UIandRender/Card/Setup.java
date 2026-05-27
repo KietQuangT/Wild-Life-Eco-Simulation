@@ -84,14 +84,14 @@ public class Setup extends JPanel {
         });
 
         // Spinners
-        rabbitSpinner = new JSpinner(new SpinnerNumberModel(10, 0, 100, 1));
+        rabbitSpinner = new JSpinner(new SpinnerNumberModel(30	, 0, 100, 1));
         wolfSpinner = new JSpinner(new SpinnerNumberModel(5, 0, 100, 1));
-        treeSpinner = new JSpinner(new SpinnerNumberModel(7, 0, 100, 1));
-        grassSpinner =new JSpinner(new SpinnerNumberModel(50,0,100,1));
+        treeSpinner = new JSpinner(new SpinnerNumberModel(25, 0, 100, 1));
+        grassSpinner =new JSpinner(new SpinnerNumberModel(80,0,100,1));
         fishSpinner  = new JSpinner(new SpinnerNumberModel(5, 0, 100, 1));
         algaSpinner  = new JSpinner(new SpinnerNumberModel(10, 0, 200, 1));
         elephantSpinner  = new JSpinner(new SpinnerNumberModel(3, 0, 20, 1));
-        stoneSpinner = new JSpinner(new SpinnerNumberModel(8, 0, 100, 1));
+        stoneSpinner = new JSpinner(new SpinnerNumberModel(10, 0, 100, 1));
         defaultButton = new JButton("As Defaults");
         enterButton = new JButton("Enter");
         returnButton=new JButton("Return");
@@ -131,14 +131,14 @@ public class Setup extends JPanel {
             public void actionPerformed(ActionEvent e) {
                 forestSlider.setValue(40);
                 lakeSlider.setValue(20);
-                rabbitSpinner.setValue(10);
+                rabbitSpinner.setValue(30);
                 wolfSpinner.setValue(5);
-                treeSpinner.setValue(20);
-                grassSpinner.setValue(50);
+                treeSpinner.setValue(25);
+                grassSpinner.setValue(80);
                 fishSpinner.setValue(5);
                 algaSpinner.setValue(10);
                 elephantSpinner.setValue(3);
-                stoneSpinner.setValue(8);
+                stoneSpinner.setValue(10);
                 updateMeadowLabel(); // Cập nhật lại chữ khi bấm mặc định
             }
         });

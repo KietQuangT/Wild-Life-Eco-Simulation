@@ -11,11 +11,13 @@ public class Wolf extends Carnivore{
 		// TODO Auto-generated constructor stub
 		super(x,y,env);
 		this.buffForest=0.75;
-		this.speed=1.5;
+		this.speed=2.1;
 		this.thirst=100;
 		this.hunger=100;
-		this.size=17;
+		this.size=22;
+		this.reproductionRate=0.2;
 		this.color=Color.RED;
+		this.vision=150;
 		this.setCurrentStrategy(new PassiveStrategy());
 	}
 	@Override

@@ -19,7 +19,6 @@ public abstract class Carnivore extends Animal {
 
     public Carnivore(double x, double y, Environment env) {
         super(x, y, env);
-        this.vision = 90;
     }
 
     @Override
@@ -59,19 +58,19 @@ public abstract class Carnivore extends Animal {
 
     @Override
     public void updateStrategy(Environment env) {
-    	
-        // 1. Giảm dần thời gian sợ hãi sau mỗi lần update
+        
+        // --- 1. Giảm dần thời gian sợ hãi hoặc Reset nước khi no ---
         if (this.scaredCooldown > 0) {
             this.scaredCooldown--;
-        } else // --- 1. KHÓA NƯỚC KHI ĐÃ UỐNG NO ---
-            if (this.thirst >= this.maxThirst) {
-                this.thirst = this.maxThirst;
-                if (this.currentStrategy instanceof FindWaterStrategy) {
-                    this.setDrinking(false);
-                    this.setCurrentStrategy(null); // Reset để check lại từ đầu
-                }
+        } else if (this.thirst >= this.maxThirst) {
+            this.thirst = this.maxThirst;
+            if (this.currentStrategy instanceof FindWaterStrategy) {
+                this.setDrinking(false);
+                this.setCurrentStrategy(null); 
             }
+        }
         
+        // --- 2. Quét tầm nhìn ---
         List<Entity> inVision = env.getEntitiesInRadius(this.getX(), this.getY(), this.getVision());
         boolean seePrey = false;
         boolean seeFather = false; 
@@ -81,7 +80,7 @@ public abstract class Carnivore extends Animal {
                 if (e != this && e instanceof Herbivore && e.isAlive()) {
                     if (e instanceof Elephant) {
                         seeFather = true;
-                        break; // Thấy voi là ưu tiên bỏ chạy, ngừng quét các con khác
+                        break; // Thấy voi là bỏ quét các con khác
                     } else {
                         seePrey = true;
                     }
@@ -89,10 +88,9 @@ public abstract class Carnivore extends Animal {
             }
         }
 
-        // 2. Xử lý logic ưu tiên
+        // --- 3. Xử lý ưu tiên chạy trốn (Tuyệt đối quan trọng) ---
         if (seeFather) {
-        	this.setDrinking(false);
-            // Nhả mồi ngay lập tức để chạy cho nhanh
+            this.setDrinking(false);
             if (this.targetFood != null || this.eatingTimer > 0) {
                 if (this.targetFood instanceof Animal) {
                     ((Animal) this.targetFood).setGrabbed(false);
@@ -100,30 +98,46 @@ public abstract class Carnivore extends Animal {
                 this.targetFood = null;
                 this.eatingTimer = 0;
             }
-
-            // Kích hoạt lại thời gian sợ hãi (tạo "quán tính" chạy trốn)
-            // Bạn có thể tinh chỉnh con số 60 này tùy theo tốc độ update của game
             this.scaredCooldown = 40; 
             
             if (!(this.currentStrategy instanceof ScaredStrategy)) {
                 this.setCurrentStrategy(new ScaredStrategy());
             }
         } else {
-            // QUAN TRỌNG: Không thấy voi, nhưng VẪN ĐANG TRONG THỜI GIAN SỢ HÃI
+            // Vẫn đang trong trạng thái hoảng loạn dư âm
             if (this.scaredCooldown > 0) {
                 if (!(this.currentStrategy instanceof ScaredStrategy)) {
                     this.setCurrentStrategy(new ScaredStrategy());
                 }
-                return; // Lệnh return này sẽ chặn đứng việc chuyển sang đi săn thỏ
+                return; // KHÓA AI: Chặn không cho chuyển sang săn thỏ
             }
-            boolean isThirsty = (this.thirst <= 66.6) || (this.currentStrategy instanceof FindWaterStrategy);
-            // 3. Chỉ khi nào hoảng hồn xong (scaredCooldown == 0) mới được đi săn tiếp
-            if (isThirsty) {
+            
+            // ==========================================
+            // 4. KHỐI AI THÔNG MINH CHO SÓI
+            // ==========================================
+            boolean emergencyHunger = this.hunger <= 20;
+            boolean emergencyThirst = this.thirst <= 20;
+            boolean prioritizeWater = false;
+            boolean prioritizeFood = false;
+
+            if (emergencyHunger || emergencyThirst) {
+                if (this.thirst < this.hunger) {
+                    prioritizeWater = true;
+                } else {
+                    prioritizeFood = true;
+                }
+            } else {
+                prioritizeWater = (this.thirst <= 66.6) || (this.currentStrategy instanceof FindWaterStrategy);
+                prioritizeFood = (this.hunger <= 70);
+            }
+
+            // Thực thi hành động
+            if (prioritizeWater) {
                 if (!(this.currentStrategy instanceof FindWaterStrategy)) {
                     this.setCurrentStrategy(new FindWaterStrategy());
                 }
             }
-            else if (this.hunger<=70 && seePrey) {
+            else if (prioritizeFood && seePrey) {
                 if (!(this.currentStrategy instanceof HunterStrategy)) {
                     this.setCurrentStrategy(new HunterStrategy());
                 }

@@ -204,12 +204,12 @@ public abstract class Animal extends Entity {
             this.hasBredThisSeason = false; 
         }
 
-     // --- XỬ LÝ KHÁT NƯỚC THEO MÙA ---
+        // --- XỬ LÝ KHÁT NƯỚC THEO MÙA ---
         if (!isDrinking) {
             if (isBreeding) {
                 this.thirst -= 0.015; // Mùa sinh sản (thời tiết tốt): Khát chậm
             } else {
-                this.thirst -= 0.02; // Mùa hạn hán: Khát cực nhanh (Gấp đôi bình thường)
+                this.thirst -= 0.02; // Mùa hạn hán: Khát cực nhanh
             }
             
             if (this.thirst <= 0) {
@@ -236,33 +236,33 @@ public abstract class Animal extends Entity {
                     
                     this.hasBredThisSeason = true; // Khóa lại
                     
-                    // THAY ĐỔI Ở DÒNG NÀY: Dùng biến thay vì số 0.5
                     if (Math.random() < this.reproductionRate) {
-                        this.reproduce(env);
-                        this.birthingTimer = 60; // Đẻ thành công bị trừ thể lực
+                        // ĐÃ XÓA LỆNH REPRODUCE THỪA Ở ĐÂY!
+                        this.birthingTimer = 60; // Bắt đầu đếm ngược rặn đẻ
                     } else {
                         this.hunger -= 10; // Đẻ thất bại
                     }
                 }
             }
+            
             // ==========================================
-            // THÊM MỚI: XỬ LÝ TRẠNG THÁI "ĐỨNG YÊN RẶN ĐẺ"
+            // XỬ LÝ TRẠNG THÁI "ĐỨNG YÊN RẶN ĐẺ"
             // ==========================================
             if (this.birthingTimer > 0) {
                 this.birthingTimer--; // Trừ dần thời gian mỗi frame
                 
                 // Khi bộ đếm về đúng 0 -> Thực sự đẻ con non ra
                 if (this.birthingTimer == 0) {
-                    this.reproduce(env);
+                    this.reproduce(env); // CHỈ ĐỂ DUY NHẤT 1 LỆNH ĐẺ Ở ĐÂY!
                     this.hunger -= 40; // Đẻ xong tụt sức
                 }
                 
                 // Lệnh return này CỰC KỲ QUAN TRỌNG: 
                 // Nó chặn đứng toàn bộ code di chuyển và AI (updateStrategy) ở bên dưới.
-                // Nhờ đó con vật bị "khóa chân" đứng im tại chỗ 1 giây!
                 return; 
             }
         }
+        
         env.applySurvivalRules(this);
         this.updateStrategy(env);
 

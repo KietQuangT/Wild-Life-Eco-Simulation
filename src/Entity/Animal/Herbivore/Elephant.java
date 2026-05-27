@@ -13,11 +13,12 @@ import SurvivalStrategy.PassiveStrategy;
 public class Elephant extends Herbivore {
     public Elephant(double x, double y, Environment env) {
         super(x, y, env);
-        this.speed = 0.9;
-        this.vision = 85;   
+        this.speed = 0.7;
+        this.vision = 100;   
         this.hunger = 100;
         this.thirst = 100;
-        this.size = 40;    
+        this.size = 45;
+        this.reproductionRate=0.1;
         this.color = new Color(105, 105, 105); // Xám đậm
         this.buffForest = 0.9;  
         this.setCurrentStrategy(new PassiveStrategy());
@@ -25,6 +26,7 @@ public class Elephant extends Herbivore {
 
     @Override
     public void updateStrategy(Environment env) {
+        // --- 1. KHÓA NƯỚC KHI ĐÃ UỐNG NO ---
         if (this.thirst >= this.maxThirst) {
             this.thirst = this.maxThirst;
             if (this.currentStrategy instanceof FindWaterStrategy) {
@@ -32,9 +34,9 @@ public class Elephant extends Herbivore {
                 this.setCurrentStrategy(null); 
             }
         }
-        List<Entity> inVision =
-                env.getEntitiesInRadius(this.getX(), this.getY(), this.getVision());
- 
+        
+        // --- 2. QUÉT THỨC ĂN ---
+        List<Entity> inVision = env.getEntitiesInRadius(this.getX(), this.getY(), this.getVision());
         boolean seeFood = false;
         if (inVision != null) {
             for (Entity e : inVision) {
@@ -44,23 +46,44 @@ public class Elephant extends Herbivore {
                 }
             }
         }
-        boolean isThirsty = (this.thirst <= 66.6) || (getCurrentStrategy() instanceof FindWaterStrategy);
-        if (isThirsty) {
+        
+        // ==========================================
+        // 3. KHỐI AI THÔNG MINH: QUYẾT ĐỊNH SINH TỒN
+        // ==========================================
+        boolean emergencyHunger = this.hunger <= 20;
+        boolean emergencyThirst = this.thirst <= 20;
+        boolean prioritizeWater = false;
+        boolean prioritizeFood = false;
+
+        if (emergencyHunger || emergencyThirst) {
+            if (this.thirst < this.hunger) {
+                prioritizeWater = true; 
+            } else {
+                prioritizeFood = true;  
+            }
+        } else {
+            prioritizeWater = (this.thirst <= 66.6) || (this.currentStrategy instanceof FindWaterStrategy);
+            prioritizeFood = (this.hunger <= 60);
+        }
+
+        // --- 4. HỆ THỐNG ƯU TIÊN CHIẾN THUẬT ---
+        // Voi không có shouldFlee vì nó không sợ Sói
+        if (prioritizeWater) {
             if (!(this.currentStrategy instanceof FindWaterStrategy)) {
                 this.setCurrentStrategy(new FindWaterStrategy());
             }
-        }
-        else if (seeFood && this.hunger<=60) {
+        } 
+        else if (prioritizeFood && seeFood) {
             if (!(getCurrentStrategy() instanceof HunterStrategy)) {
                 setCurrentStrategy(new HunterStrategy());
             }
-        } else {
+        } 
+        else {
             if (!(getCurrentStrategy() instanceof PassiveStrategy)) {
                 setCurrentStrategy(new PassiveStrategy());
             }
         }
     }
-
     // --- THÊM HÀM NÀY ĐỂ XỬ LÝ LOGIC DẪM CHẾT SÓI ---
     @Override
     public void update(Environment env) {
