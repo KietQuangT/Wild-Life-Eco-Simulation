@@ -20,7 +20,6 @@ import Vector2D.Vector2D;
 public abstract class Animal extends Entity {
 	protected boolean hasBredThisSeason = false;
     protected double buffForest;
-    protected double buffLake;
     protected int hp;
     protected double hunger;
     protected double maxHunger=100;
@@ -75,7 +74,6 @@ public abstract class Animal extends Entity {
     public void setCurrentStrategy(SurvivalStrategy s) { this.currentStrategy = s; }
 
     public double getBuffForest() { return buffForest; }
-    public double getBuffLake()   { return buffLake; }
     public double getExactThirst() { return thirst; }
     public void setThirst(double thirst) { this.thirst = thirst; }
     public double getExactHunger() { return hunger; }
@@ -211,7 +209,7 @@ public abstract class Animal extends Entity {
             if (isBreeding) {
                 this.thirst -= 0.015; // Mùa sinh sản (thời tiết tốt): Khát chậm
             } else {
-                this.thirst -= 0.035; // Mùa hạn hán: Khát cực nhanh (Gấp đôi bình thường)
+                this.thirst -= 0.02; // Mùa hạn hán: Khát cực nhanh (Gấp đôi bình thường)
             }
             
             if (this.thirst <= 0) {

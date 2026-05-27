@@ -113,18 +113,12 @@ public class Map extends Environment {
                 if (animal instanceof Rabbit || animal instanceof Wolf) {
                     animal.setSpeed(animal.getSpeed() / animal.getBuffForest());
                 }
-            } else if (oldRgb == lake.getRGB()) {
-                animal.setSpeed(animal.getSpeed() / animal.getBuffLake());
             }
-
             if (currentRgb == forest.getRGB()) {
                 if (animal instanceof Rabbit || animal instanceof Wolf) {
                     animal.setSpeed(animal.getSpeed() * animal.getBuffForest());
                 }
-            } else if (currentRgb == lake.getRGB()) {
-                animal.setSpeed(animal.getSpeed() * animal.getBuffLake());
             }
-
             animal.setLastBiomeColor(currentRgb);
         }
     }
