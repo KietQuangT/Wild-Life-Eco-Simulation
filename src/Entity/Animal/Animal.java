@@ -162,30 +162,26 @@ public abstract class Animal extends Entity {
 
     public boolean move(double dx, double dy) {
         if (dx == 0 && dy == 0) return true;
-        double len = Math.hypot(dx, dy);
-        if (len < 1e-9) return true;
-        double nx = dx / len;
-        double ny = dy / len;
-
-        if (tryMoveTo(this.x + dx, this.y + dy)) return true;
-
-        for (double frac = 0.5; frac >= 0.125; frac *= 0.5) {
-            double step = len * frac;
-            if (tryMoveTo(this.x + nx * step, this.y + ny * step)) return true;
+        
+        // 1. Thử đi thẳng theo hướng chéo ban đầu (Ưu tiên cao nhất)
+        if (tryMoveTo(this.x + dx, this.y + dy)) {
+            return true;
         }
 
-        if (!canTraverseWater()) {
-            if (tryMoveTo(this.x + dx, this.y)) return true;
-            if (tryMoveTo(this.x, this.y + dy)) return true;
-            for (double frac = 0.5; frac >= 0.125; frac *= 0.5) {
-                double step = len * frac;
-                if (tryMoveTo(this.x + nx * step, this.y)) return true;
-                if (tryMoveTo(this.x, this.y + ny * step)) return true;
-            }
+        // 2. BỊ KẸT VẬT LÝ -> BẮT ĐẦU CƠ CHẾ TRƯỢT (SLIDING)
+        boolean moved = false;
+        
+        // Thử tách riêng trục X để trượt ngang
+        if (dx != 0 && tryMoveTo(this.x + dx, this.y)) {
+            moved = true;
         }
-        return false;
+        // Nếu không trượt ngang được (hoặc vẫn còn vector Y), thử trượt dọc
+        else if (dy != 0 && tryMoveTo(this.x, this.y + dy)) {
+            moved = true;
+        }
+
+        return moved;
     }
-
  // Thêm hàm trừu tượng này vào Animal.java
     protected abstract void reproduce(Environment env);
 
@@ -299,66 +295,31 @@ public abstract class Animal extends Entity {
 
     public Vector2D getObstacleAvoidanceVector(double radarRadius) {
         Vector2D avoidanceVector = new Vector2D(0, 0);
-        List<Entity> nearbyEntities = this.env.getEntitiesInRadius(this.x, this.y, radarRadius);
-        Vector2D myPos = new Vector2D(this.x, this.y);
-        
-        double OBSTACLE_FORCE_MULTIPLIER = 0.85; 
 
-        // 1. Tránh cây, đá (Và tự động lách qua các con vật khác)
-        for (Entity other : nearbyEntities) {
-            if (other instanceof Tree || other instanceof Stone) {
-                if (other instanceof Tree && !((Tree) other).isSolidObstacle()) continue;
-                Vector2D obstaclePos = new Vector2D(other.getX(), other.getY());
-                Vector2D pushDir = myPos.subtract(obstaclePos);
-                double distance = pushDir.length();
-                
-                if (distance > 0 && distance < radarRadius) {
-                    double pushForce = (radarRadius - distance) / radarRadius;
-                    avoidanceVector = avoidanceVector.add(pushDir.normalize().multiply(pushForce * OBSTACLE_FORCE_MULTIPLIER));
-                }
-            }
-            // Thêm lại phần lách đồng loại để không kẹt thành 1 cục khi đi uống nước
-            else if (other instanceof Animal && other != this) {
-                Vector2D otherPos = new Vector2D(other.getX(), other.getY());
-                Vector2D pushDir = myPos.subtract(otherPos);
-                double distance = pushDir.length();
-                double pushRadius = this.size * 2.0; 
-                if (distance > 0 && distance < pushRadius) {
-                    double pushForce = (pushRadius - distance) / pushRadius;
-                    avoidanceVector = avoidanceVector.add(pushDir.normalize().multiply(pushForce * 0.5));
-                }
-            }
-        }
-
-        // 2. Tránh hồ (CHỈ tránh khi KHÔNG KHÁT)
+        // 1. Tránh hồ nước (Vùng ranh giới mềm, vẫn cần lực đẩy nhẹ để không đi loanh quanh mép hồ)
         if (!canTraverseWater()) {
             boolean isThirsty = (this.currentStrategy instanceof FindWaterStrategy);
-            
-            // Nếu không khát -> Né hồ như bình thường
             if (!isThirsty) {
                 Vector2D waterAvoid = this.env.getWaterAvoidanceVector(this.x, this.y, radarRadius);
                 avoidanceVector = avoidanceVector.add(waterAvoid.multiply(LAKE_STEERING_MULTIPLIER));
             }
-            // NẾU ĐANG KHÁT -> Mặc kệ hồ, cứ thế lao vào! (Không cộng lực đẩy nào cả)
         }
 
-        // 3. Tránh viền map
-        double pushX = 0, pushY = 0;
-        double BORDER_RADAR = (this.size / 2.0) + 15.0; 
+        // 2. Lách mềm đồng loại (Chỉ đẩy RẤT NHẸ để bầy đàn tản ra, không đẩy mạnh gây quay mòng mòng)
+        List<Entity> nearbyEntities = this.env.getEntitiesInRadius(this.x, this.y, this.size * 1.5);
+        for (Entity other : nearbyEntities) {
+            if (other instanceof Animal && other != this) {
+                Vector2D pushDir = new Vector2D(this.x - other.getX(), this.y - other.getY());
+                if (pushDir.length() > 0) {
+                    // Lực đẩy chỉ 0.2 (Rất nhỏ) để trượt mượt mà
+                    avoidanceVector = avoidanceVector.add(pushDir.normalize().multiply(0.2)); 
+                }
+            }
+        }
 
-        if (this.x < BORDER_RADAR) pushX += ((BORDER_RADAR - this.x) / BORDER_RADAR) * OBSTACLE_FORCE_MULTIPLIER;
-        double distRight = this.env.getWidth() - this.x;
-        if (distRight < BORDER_RADAR) pushX -= ((BORDER_RADAR - distRight) / BORDER_RADAR) * OBSTACLE_FORCE_MULTIPLIER;
-
-        if (this.y < BORDER_RADAR) pushY += ((BORDER_RADAR - this.y) / BORDER_RADAR) * OBSTACLE_FORCE_MULTIPLIER;
-        double distBottom = this.env.getHeight() - this.y;
-        if (distBottom < BORDER_RADAR) pushY -= ((BORDER_RADAR - distBottom) / BORDER_RADAR) * OBSTACLE_FORCE_MULTIPLIER;
-
-        avoidanceVector = avoidanceVector.add(new Vector2D(pushX, pushY));
-        
-        // 4. CHỐT CHẶN CUỐI CÙNG
-        if (avoidanceVector.length() > 0.9) {
-            avoidanceVector = avoidanceVector.normalize().multiply(0.9);
+        // Chốt chặn giới hạn lực đẩy để không làm nhiễu hướng đi chính
+        if (avoidanceVector.length() > 0.5) {
+            avoidanceVector = avoidanceVector.normalize().multiply(0.5);
         }
 
         return avoidanceVector;
