@@ -337,18 +337,28 @@ public class BasicRenderer extends JPanel implements IRenderer {
 
     private void drawSpawnModeOverlay(Graphics2D g2) {
         Mode mode = spawnToolbar.getActiveMode();
-        String label = (mode == Mode.SEEDLING)
-                ? "🌱  Spawn Mode: Mầm Cây  |  Click phải để đặt  |  Click nút để thoát"
-                : "🪨  Spawn Mode: Đá  |  Click phải để đặt  |  Click nút để thoát";
+        String emoji = (mode == Mode.SEEDLING) ? "🌱" : "🪨";
+        String text  = (mode == Mode.SEEDLING)
+                ? "  Spawn Mode: Mầm Cây  |  Click phải để đặt  |  Click nút để thoát"
+                : "  Spawn Mode: Đá  |  Click phải để đặt  |  Click nút để thoát";
 
-        g2.setFont(new Font("Segoe UI", Font.BOLD, 14));
-        int textW = g2.getFontMetrics().stringWidth(label);
-        int barX = (getWidth() - textW) / 2 - 14;
+        g2.setFont(new Font("Segoe UI Emoji", Font.BOLD, 14));
+        int emojiW = g2.getFontMetrics().stringWidth(emoji);
+        g2.setFont(new Font("Dialog", Font.BOLD, 14));
+        int textW = g2.getFontMetrics().stringWidth(text);
+
+        int totalW = emojiW + textW;
+        int barX = (getWidth() - totalW) / 2 - 14;
         int barY = getHeight() - 70;
+        Color textColor = mode == Mode.SEEDLING ? new Color(100, 230, 120) : new Color(180, 180, 200);
+
         g2.setColor(new Color(20, 20, 20, 170));
-        g2.fillRoundRect(barX, barY, textW + 28, 30, 12, 12);
-        g2.setColor(mode == Mode.SEEDLING ? new Color(100, 230, 120) : new Color(180, 180, 200));
-        g2.drawString(label, barX + 14, barY + 20);
+        g2.fillRoundRect(barX, barY, totalW + 28, 30, 12, 12);
+        g2.setColor(textColor);
+        g2.setFont(new Font("Segoe UI Emoji", Font.BOLD, 14));
+        g2.drawString(emoji, barX + 14, barY + 20);
+        g2.setFont(new Font("Dialog", Font.BOLD, 14));
+        g2.drawString(text, barX + 14 + emojiW, barY + 20);
     }
 
     private void drawClock(Graphics2D g2) {
