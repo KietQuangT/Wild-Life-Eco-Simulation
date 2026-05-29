@@ -9,7 +9,16 @@ import java.awt.Graphics2D;
 import Entity.Entity;
 import Entity.Animal.Animal;
 import Entity.Animal.Carnivore.Carnivore;
+import Entity.Animal.Carnivore.Wolf;
+import Entity.Animal.Herbivore.Elephant;
+import Entity.Animal.Herbivore.Fish;
 import Entity.Animal.Herbivore.Herbivore;
+import Entity.Animal.Herbivore.Rabbit;
+import Entity.Obtacle.Stone;
+import Entity.Plant.Alga;
+import Entity.Plant.Grass;
+import Entity.Plant.MatureTree;
+import Entity.Plant.SeedlingTree;
 import Environment.Environment; 
 import Environment.Map;         
 
@@ -76,7 +85,19 @@ public class StatPanel {
         Color accent = EntityPopup.getAccentColor(e);
         g2.setFont(new Font("Segoe UI Emoji", Font.PLAIN, 50));
         g2.setColor(new Color(accent.getRed(), accent.getGreen(), accent.getBlue(), 40));
-        String icon = (e instanceof Carnivore) ? "🐺" : (e instanceof Herbivore) ? "🐇" : "🌿";
+        String icon, type;
+        if      (e instanceof Wolf)         { icon = "\uD83D\uDC3A"; type = "Apex Predator"; }
+        else if (e instanceof Elephant)     { icon = "\uD83D\uDC18"; type = "Mega Herbivore"; }
+        else if (e instanceof Rabbit)       { icon = "\uD83D\uDC07"; type = "Herbivore"; }
+        else if (e instanceof Fish)         { icon = "\uD83D\uDC1F"; type = "Aquatic Animal"; }
+        else if (e instanceof Stone)        { icon = "\uD83E\uDEA8"; type = "Obstacle"; }
+        else if (e instanceof Alga)         { icon = "\uD83C\uDF3F"; type = "Aquatic Plant"; }
+        else if (e instanceof MatureTree)   { icon = "\uD83C\uDF33"; type = "Mature Tree"; }
+        else if (e instanceof SeedlingTree) { icon = "\uD83C\uDF31"; type = "Seedling"; }
+        else if (e instanceof Grass)        { icon = "\uD83C\uDF3E"; type = "Plant"; }
+        else if (e instanceof Carnivore)    { icon = "\uD83D\uDC3A"; type = "Apex Predator"; }
+        else if (e instanceof Herbivore)    { icon = "\uD83D\uDC07"; type = "Herbivore"; }
+        else                                { icon = "\uD83C\uDF3F"; type = "Producer"; }
         g2.drawString(icon, x + w - 60, y + 50);
 
         g2.setFont(new Font("Segoe UI", Font.BOLD, 24));
@@ -85,7 +106,7 @@ public class StatPanel {
         
         g2.setFont(new Font("Segoe UI", Font.ITALIC, 13));
         g2.setColor(accent);
-        String type = (e instanceof Carnivore) ? "Apex Predator" : (e instanceof Herbivore) ? "Herbivore" : "Producer";
+        // type đã được xác định ở trên theo từng loại entity cụ thể
         g2.drawString(type, x, y + 45);
     }
 
