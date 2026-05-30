@@ -9,7 +9,16 @@ import java.awt.Graphics2D;
 import Entity.Entity;
 import Entity.Animal.Animal;
 import Entity.Animal.Carnivore.Carnivore;
+import Entity.Animal.Carnivore.Wolf;
+import Entity.Animal.Herbivore.Elephant;
+import Entity.Animal.Herbivore.Fish;
 import Entity.Animal.Herbivore.Herbivore;
+import Entity.Animal.Herbivore.Rabbit;
+import Entity.Obtacle.Stone;
+import Entity.Plant.Alga;
+import Entity.Plant.Grass;
+import Entity.Plant.MatureTree;
+import Entity.Plant.SeedlingTree;
 import Environment.Environment; 
 import Environment.Map;         
 
@@ -74,19 +83,97 @@ public class StatPanel {
 
     private void drawHeader(Graphics2D g2, Entity e, int x, int y, int w) {
         Color accent = EntityPopup.getAccentColor(e);
-        g2.setFont(new Font("Segoe UI Emoji", Font.PLAIN, 50));
-        g2.setColor(new Color(accent.getRed(), accent.getGreen(), accent.getBlue(), 40));
-        String icon = (e instanceof Carnivore) ? "🐺" : (e instanceof Herbivore) ? "🐇" : "🌿";
-        g2.drawString(icon, x + w - 60, y + 50);
+
+        // Xác định type label theo từng loại entity cụ thể
+        String type;
+        if      (e instanceof Wolf)         type = "Apex Predator";
+        else if (e instanceof Elephant)     type = "Mega Herbivore";
+        else if (e instanceof Rabbit)       type = "Herbivore";
+        else if (e instanceof Fish)         type = "Aquatic Animal";
+        else if (e instanceof Stone)        type = "Obstacle";
+        else if (e instanceof Alga)         type = "Aquatic Plant";
+        else if (e instanceof MatureTree)   type = "Mature Tree";
+        else if (e instanceof SeedlingTree) type = "Seedling";
+        else if (e instanceof Grass)        type = "Plant";
+        else if (e instanceof Carnivore)    type = "Apex Predator";
+        else if (e instanceof Herbivore)    type = "Herbivore";
+        else                                type = "Producer";
+
+        // Vẽ icon bằng Graphics2D ở góc phải header (không dùng emoji)
+        drawEntityIcon(g2, e, x + w - 55, y + 10, 40);
 
         g2.setFont(new Font("Segoe UI", Font.BOLD, 24));
         g2.setColor(Color.WHITE);
         g2.drawString(e.getClass().getSimpleName().toUpperCase(), x, y + 25);
-        
+
         g2.setFont(new Font("Segoe UI", Font.ITALIC, 13));
         g2.setColor(accent);
-        String type = (e instanceof Carnivore) ? "Apex Predator" : (e instanceof Herbivore) ? "Herbivore" : "Producer";
         g2.drawString(type, x, y + 45);
+    }
+
+    // Vẽ icon đại diện cho từng loại entity bằng Graphics2D thuần
+    private void drawEntityIcon(Graphics2D g2, Entity e, int x, int y, int size) {
+        int cx = x + size / 2, cy = y + size / 2;
+        g2.setStroke(new BasicStroke(1.5f));
+
+        if (e instanceof Wolf || (e instanceof Carnivore && !(e instanceof Wolf))) {
+            // Hình vuông đỏ (wolf / carnivore)
+            g2.setColor(new Color(220, 80, 80, 160));
+            g2.fillRoundRect(x + 4, y + 4, size - 8, size - 8, 6, 6);
+            g2.setColor(new Color(220, 80, 80));
+            g2.drawRoundRect(x + 4, y + 4, size - 8, size - 8, 6, 6);
+        } else if (e instanceof Fish) {
+            // Oval ngang xanh dương (cá)
+            g2.setColor(new Color(80, 180, 255, 160));
+            g2.fillOval(x + 4, cy - 7, size - 8, 14);
+            g2.setColor(new Color(80, 180, 255));
+            g2.drawOval(x + 4, cy - 7, size - 8, 14);
+        } else if (e instanceof Elephant) {
+            // Hình tròn xám lớn (voi)
+            g2.setColor(new Color(160, 160, 160, 160));
+            g2.fillOval(x + 2, y + 2, size - 4, size - 4);
+            g2.setColor(new Color(180, 180, 180));
+            g2.drawOval(x + 2, y + 2, size - 4, size - 4);
+        } else if (e instanceof Rabbit || e instanceof Herbivore) {
+            // Hình tròn trắng xanh (rabbit / herbivore)
+            g2.setColor(new Color(200, 230, 255, 160));
+            g2.fillOval(x + 4, y + 4, size - 8, size - 8);
+            g2.setColor(new Color(120, 200, 255));
+            g2.drawOval(x + 4, y + 4, size - 8, size - 8);
+        } else if (e instanceof Stone) {
+            // Đa giác xám (đá)
+            int[] xs = { cx-12, cx-8, cx-2, cx+8, cx+12, cx+8, cx-6 };
+            int[] ys = { cy+6,  cy-6, cy-12,cy-10,cy+0,  cy+8, cy+8 };
+            g2.setColor(new Color(130, 130, 140, 160));
+            g2.fillPolygon(xs, ys, xs.length);
+            g2.setColor(new Color(160, 160, 170));
+            g2.drawPolygon(xs, ys, xs.length);
+        } else if (e instanceof MatureTree) {
+            // Tán cây tròn + thân
+            g2.setColor(new Color(34, 139, 34, 160));
+            g2.fillOval(cx - 12, cy - 14, 24, 16);
+            g2.setColor(new Color(101, 67, 33, 160));
+            g2.fillRect(cx - 3, cy + 2, 6, 10);
+        } else if (e instanceof SeedlingTree) {
+            // Lá nhỏ + thân mỏng (mầm cây)
+            g2.setColor(new Color(80, 200, 80, 160));
+            g2.fillOval(cx - 8, cy - 10, 16, 10);
+            g2.setColor(new Color(101, 67, 33, 160));
+            g2.fillRect(cx - 2, cy, 4, 8);
+        } else if (e instanceof Alga) {
+            // Oval nhỏ teal (tảo)
+            g2.setColor(new Color(0, 180, 160, 160));
+            g2.fillOval(x + 6, y + 6, size - 12, size - 12);
+            g2.setColor(new Color(0, 200, 180));
+            g2.drawOval(x + 6, y + 6, size - 12, size - 12);
+        } else {
+            // Grass / Plant mặc định: oval xanh lá
+            g2.setColor(new Color(100, 210, 120, 160));
+            g2.fillOval(x + 4, y + 4, size - 8, size - 8);
+            g2.setColor(new Color(100, 210, 120));
+            g2.drawOval(x + 4, y + 4, size - 8, size - 8);
+        }
+        g2.setStroke(new BasicStroke(1f));
     }
 
     private int drawInfoCard(Graphics2D g2, Entity e, int x, int y, int w, Environment env) {
