@@ -44,7 +44,7 @@ import UIandRender.Tool.SpawnToolbar.Mode;
 import UIandRender.Tool.StatPanel;
 import UIandRender.Tool.ZoomCamera;
 
-public class BasicRenderer extends JPanel implements IRenderer {
+public class GraphicRenderer extends JPanel implements IRenderer {
     private static final Color HIGHLIGHT_RING = new Color(255, 220, 50, 200);
 
     private Environment currentEnv;
@@ -74,10 +74,14 @@ public class BasicRenderer extends JPanel implements IRenderer {
 
     private SpawnToolbar spawnToolbar;
     private SimulationEngine engine;
+    private Runnable onSwitchRenderer;
 
-    public BasicRenderer() {
+    public void setOnSwitchRenderer(Runnable action) { 
+        this.onSwitchRenderer = action; 
+    }
+    public GraphicRenderer() {
         this.setLayout(null);
-
+        // Nút Menu (☰)
         JButton btnGear = new JButton("\u2261");
         btnGear.setFont(new Font("Arial", Font.BOLD, 24));
         btnGear.setBounds(10, 10, 50, 50);
@@ -86,17 +90,25 @@ public class BasicRenderer extends JPanel implements IRenderer {
         btnGear.setForeground(Color.WHITE);
         btnGear.addActionListener(e -> showPauseMenu());
         this.add(btnGear);
-
-        btnZoomIn = makeZoomButton("+", 70, 10);
+        int startX = 10;
+        int btnSize = 50;
+        int gap = 8;
+        // 2. Nút Zoom In (+)
+        startX += btnSize + gap; // X = 68
+        btnZoomIn = makeToolbarButton("+", startX, 10);
         btnZoomIn.addActionListener(e -> smartZoom(ZoomCamera.ZOOM_STEP));
         this.add(btnZoomIn);
 
-        btnZoomOut = makeZoomButton("-", 120, 10);
+        // 3. Nút Zoom Out (−)
+        startX += btnSize + gap; // X = 126
+        btnZoomOut = makeToolbarButton("−", startX, 10);
         btnZoomOut.addActionListener(e -> smartZoom(1.0 / ZoomCamera.ZOOM_STEP));
         this.add(btnZoomOut);
 
+        // 4. Spawn Toolbar (mầm cây + đá)
+        startX += btnSize + gap; // X = 184
         spawnToolbar = new SpawnToolbar();
-        spawnToolbar.setBounds(180, 8, 116, 50);
+        spawnToolbar.setBounds(startX, 8, 108, 50); // Chiều rộng 108
         spawnToolbar.setOnModeChanged(mode -> {
             setCursor(mode != Mode.NONE
                     ? Cursor.getPredefinedCursor(Cursor.CROSSHAIR_CURSOR)
@@ -105,12 +117,25 @@ public class BasicRenderer extends JPanel implements IRenderer {
         });
         this.add(spawnToolbar);
 
+        // 5. THÊM NÚT ĐỔI RENDERER (🎨) VỀ BASIC
+        startX += 108 + gap; // X = 300
+        JButton btnSwitch = makeToolbarButton("🎨", startX, 10);
+        btnSwitch.setToolTipText("Chuyển về Basic Renderer");
+        btnSwitch.addActionListener(e -> {
+            if (onSwitchRenderer != null) {
+                onSwitchRenderer.run();
+            }
+        });
+        this.add(btnSwitch);
+
+        // Xử lý Zoom bằng con lăn chuột
         this.addMouseWheelListener(e -> {
             double factor = (e.getWheelRotation() < 0) ? ZoomCamera.ZOOM_STEP : 1.0 / ZoomCamera.ZOOM_STEP;
             camera.zoomAt(e.getX(), e.getY(), factor, currentEnv, getWidth(), getHeight(), sidebarVisible);
             repaint();
         });
 
+        // Xử lý Click và Nhấn giữ chuột
         this.addMouseListener(new MouseAdapter() {
             @Override
             public void mousePressed(MouseEvent e) {
@@ -151,6 +176,7 @@ public class BasicRenderer extends JPanel implements IRenderer {
             }
         });
 
+        // Xử lý kéo Map
         this.addMouseMotionListener(new MouseMotionAdapter() {
             @Override
             public void mouseDragged(MouseEvent e) {
@@ -451,14 +477,45 @@ public class BasicRenderer extends JPanel implements IRenderer {
         g2.drawString("Season: " + seasonStr, xUI, yUI + 2);
     }
 
-    private JButton makeZoomButton(String text, int x, int y) {
-        JButton btn = new JButton(text);
-        btn.setFont(new Font("Arial", Font.BOLD, 20));
-        btn.setBounds(x, y, 44, 44);
+    private JButton makeToolbarButton(String text, int x, int y) {
+        JButton btn = new JButton(text) {
+            @Override
+            protected void paintComponent(Graphics g) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+
+                if (getModel().isPressed()) {
+                    g2.setColor(new Color(70, 75, 85));
+                } else {
+                    g2.setColor(new Color(50, 55, 65));
+                }
+
+                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 10, 10);
+
+                g2.setColor(new Color(90, 95, 110));
+                g2.setStroke(new BasicStroke(1.4f));
+                g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 10, 10);
+
+                g2.setColor(Color.WHITE);
+                g2.setFont(getFont());
+                java.awt.FontMetrics fm = g2.getFontMetrics();
+                int textX = (getWidth() - fm.stringWidth(text)) / 2;
+                int textY = (getHeight() - fm.getHeight()) / 2 + fm.getAscent();
+
+                if (text.equals("\u2261")) {
+                    textY -= 2;
+                }
+
+                g2.drawString(text, textX, textY);
+                g2.dispose();
+            }
+        };
+
+        btn.setFont(new Font("Segoe UI Emoji", Font.BOLD, 22));
+        btn.setBounds(x, y, 50, 50);
         btn.setFocusPainted(false);
-        btn.setForeground(Color.WHITE);
-        btn.setBackground(new Color(50, 55, 65));
-        btn.setBorder(BorderFactory.createLineBorder(new Color(90, 95, 110), 1));
+        btn.setContentAreaFilled(false);
+        btn.setBorderPainted(false);
         btn.setCursor(new Cursor(Cursor.HAND_CURSOR));
         return btn;
     }
