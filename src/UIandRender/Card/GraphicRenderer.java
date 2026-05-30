@@ -46,7 +46,7 @@ import UIandRender.Tool.ZoomCamera;
 
 public class GraphicRenderer extends JPanel implements IRenderer {
     private static final Color HIGHLIGHT_RING = new Color(255, 220, 50, 200);
-
+ // Kích thước chuẩn cho game Retro (16x16 pixel)
     private Environment currentEnv;
     private List<Entity> currentEntities;
     private boolean showVision = true;
@@ -75,12 +75,21 @@ public class GraphicRenderer extends JPanel implements IRenderer {
     private SpawnToolbar spawnToolbar;
     private SimulationEngine engine;
     private Runnable onSwitchRenderer;
-
+ // ==========================================
+    // KHAI BÁO BIẾN DÙNG CHO MAP TEXTURE
+    // ==========================================
+    private java.awt.image.BufferedImage texturedMap = null; // Bản đồ sau khi đã lót gạch
+    private static final int TILE_SIZE = 16; // Kích thước 1 ô gạch (Bá	c có thể chỉnh 32 hoặc 64 tùy ý)
+    
+    private java.awt.image.BufferedImage[] forestTiles = new java.awt.image.BufferedImage[3];
+    private java.awt.image.BufferedImage[] landTiles = new java.awt.image.BufferedImage[6];
+    private java.awt.image.BufferedImage[] waterTiles = new java.awt.image.BufferedImage[6];
     public void setOnSwitchRenderer(Runnable action) { 
         this.onSwitchRenderer = action; 
     }
     public GraphicRenderer() {
         this.setLayout(null);
+        initTiles();
         // Nút Menu (☰)
         JButton btnGear = new JButton("\u2261");
         btnGear.setFont(new Font("Arial", Font.BOLD, 24));
@@ -224,6 +233,9 @@ public class GraphicRenderer extends JPanel implements IRenderer {
 
     @Override
     public void drawMap(Environment env) {
+    	if (this.currentEnv != env && env instanceof Map) {
+            buildTexturedMap((Map) env);
+        }
         this.currentEnv = env;
     }
 
@@ -336,11 +348,22 @@ public class GraphicRenderer extends JPanel implements IRenderer {
         AffineTransform saved = g2.getTransform();
         camera.applyTransform(g2);
 
-        if (currentEnv instanceof Map) {
+        // =======================================
+        // ĐỔI ĐOẠN VẼ MAP THÀNH THẾ NÀY 👇
+        // =======================================
+        
+        if (texturedMap != null) {
+            // Lệnh chuẩn: Chỉ vẽ thẳng ra, không co giãn
+            g2.drawImage(texturedMap, 0, 0, null);
+        } else if (currentEnv instanceof Map) {
             g2.drawImage(((Map) currentEnv).getMapImage(), 0, 0, null);
         }
+        
+        // ... (drawSelectedHighlight...)
+        // =======================================
 
         drawSelectedHighlight(g2);
+        // ... (Đoạn dưới giữ nguyên)
         drawEntityLayers(g2);
 
         g2.setTransform(saved);
@@ -639,5 +662,83 @@ public class GraphicRenderer extends JPanel implements IRenderer {
             this.layer = layer;
             this.sortY = sortY;
         }
+    }
+ // Hàm 1: Đọc ảnh an toàn (giống hệt bên StatPanel của bác)
+ // Hàm Đọc ảnh và Tự động thu phóng (Resize) về 16x16
+    private java.awt.image.BufferedImage loadTileIcon(String name) {
+        java.awt.image.BufferedImage img = null;
+        try {
+            java.io.InputStream is = getClass().getResourceAsStream("/map/" + name + ".png");
+            if (is != null) { img = javax.imageio.ImageIO.read(is); is.close(); }
+            if (img == null) {
+                java.io.File f = new java.io.File("bin/map/" + name + ".png");
+                if (f.exists()) img = javax.imageio.ImageIO.read(f);
+            }
+            if (img == null) {
+                java.io.File f = new java.io.File("map/" + name + ".png");
+                if (f.exists()) img = javax.imageio.ImageIO.read(f);
+            }
+        } catch (Exception ex) {}
+
+        if (img == null) {
+            System.err.println("❌ LỖI: Không tìm thấy ảnh " + name + ".png");
+        }
+        // Chỉ trả về ảnh gốc, không dùng getScaledInstance nữa!
+        return img; 
+    }
+
+    // Hàm 2: Tải 9 tấm ảnh vào bộ nhớ RAM
+    private void initTiles() {
+        // Trả lại đúng tên gốc không có chữ "map."
+        for (int i = 0; i < forestTiles.length; i++) {
+            forestTiles[i] = loadTileIcon("FOREST" + (i + 1));
+        }
+        for (int i = 0; i < landTiles.length; i++) {
+            landTiles[i] = loadTileIcon("LAND" + (i + 1));
+        }
+        for (int i = 0; i < waterTiles.length; i++) {
+            waterTiles[i] = loadTileIcon("WATER" + (i + 1));
+        }
+    }
+    private void buildTexturedMap(Map map) {
+        java.awt.image.BufferedImage baseMap = map.getMapImage();
+        int w = baseMap.getWidth();
+        int h = baseMap.getHeight();
+        
+        texturedMap = new java.awt.image.BufferedImage(w, h, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g2 = texturedMap.createGraphics();
+
+        // 2 Vòng lặp phải cộng ĐÚNG biến TILE_SIZE, không được cộng số khác
+        for (int y = 0; y < h; y += TILE_SIZE) {
+            for (int x = 0; x < w; x += TILE_SIZE) { 
+                
+                int cx = Math.min(x + TILE_SIZE / 2, w - 1);
+                int cy = Math.min(y + TILE_SIZE / 2, h - 1);
+                Color c = new Color(baseMap.getRGB(cx, cy));
+
+                java.awt.image.BufferedImage selectedTile = null;
+                
+                if (c.getBlue() > c.getGreen() && c.getBlue() > 150) {
+                    int randIdx = (int) (Math.random() * waterTiles.length);
+                    selectedTile = waterTiles[randIdx];
+                } else if (c.getGreen() > c.getBlue() && c.getGreen() < 120) {
+                    int randIdx = (int) (Math.random() * forestTiles.length);
+                    selectedTile = forestTiles[randIdx];
+                } else {
+                    int randIdx = (int) (Math.random() * landTiles.length);
+                    selectedTile = landTiles[randIdx];
+                }
+
+                if (selectedTile != null) {
+                    // ÉP CỨNG WIDTH VÀ HEIGHT BẰNG TILE_SIZE
+                    // Bác kiểm tra kỹ dòng này xem trước đó có lỡ gõ TILE_SIZE/2 không nhé!
+                    g2.drawImage(selectedTile, x, y, TILE_SIZE, TILE_SIZE, null);
+                } else {
+                    g2.setColor(c);
+                    g2.fillRect(x, y, TILE_SIZE, TILE_SIZE);
+                }
+            }
+        }
+        g2.dispose();
     }
 }

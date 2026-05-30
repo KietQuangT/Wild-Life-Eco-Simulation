@@ -52,8 +52,14 @@ public class PassiveStrategy implements SurvivalStrategy {
 
             // -- Radar né Nước từ xa --
             // Bán kính radar khoảng 32 pixel (2 ô). Nếu thấy nước, vector này sẽ đẩy con vật ra xa
+         // -- Radar né Nước từ xa --
             double radarRadius = 32.0; 
-            Vector2D avoidForce = env.getWaterAvoidanceVector(animal.getX(), animal.getY(), radarRadius);
+            Vector2D avoidForce = new Vector2D(0, 0);
+
+            // CHỈ NÉ NƯỚC NẾU LÀ ĐỘNG VẬT TRÊN CẠN (Không biết bơi)
+            if (!animal.canTraverseWater()) {
+                avoidForce = env.getWaterAvoidanceVector(animal.getX(), animal.getY(), radarRadius);
+            }
 
             // -- Kết hợp lực --
             if (avoidForce.length() > 0) {
