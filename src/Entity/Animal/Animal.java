@@ -5,9 +5,9 @@ import java.util.List;
 import Entity.Entity;
 import Entity.Animal.Carnivore.Wolf;
 import Entity.Animal.Herbivore.Elephant;
-import Entity.Animal.Herbivore.Herbivore;
 import Entity.Animal.Herbivore.Rabbit;
 import Entity.Obtacle.Stone;
+import Entity.Plant.Apple;
 import Entity.Plant.Grass;
 import Entity.Plant.Tree;
 import Environment.Environment;
@@ -51,7 +51,7 @@ public abstract class Animal extends Entity {
     public void setHasBredThisSeason(boolean hasBred) {
         this.hasBredThisSeason = hasBred;
     }
-    protected boolean canTraverseWater() {
+    public boolean canTraverseWater() {
         return false;
     }
     public boolean isGrabbed() { return isGrabbed; }
@@ -132,19 +132,22 @@ public abstract class Animal extends Entity {
         List<Entity> allEntities = this.env.getEntities();
         for (Entity other : allEntities) {
             if (this == other || !other.isAlive()) continue;
-            if (this instanceof Wolf && other instanceof Rabbit) continue;
-            if (this instanceof Elephant && other instanceof Wolf) continue;
-            if (other instanceof Tree && !((Tree) other).isSolidObstacle()) continue;
-            if (this instanceof Herbivore && other instanceof Grass) continue;
-            if (this.getClass() == other.getClass()) continue;
-            if (other instanceof Grass) continue;
+            
+            // XÓA BỎ CHẶN CỨNG ĐỐI VỚI ĐỘNG VẬT, CÂY VÀ ĐÁ.
+            // Hệ thống resolvePhysicalOverlaps sẽ tự động tính toán lực đẩy để con vật trượt qua!
+            if (other instanceof Animal || other instanceof Tree || other instanceof Stone) {
+                continue; 
+            }
+            
+            // Các thực thể cỏ, lá, quả rớt dưới đất thì đi xuyên qua thoải mái
+            if (other instanceof Grass || other instanceof Apple) continue;
 
             double distanceX = nextX - other.getX();
             double distanceY = nextY - other.getY();
             double distance = Math.sqrt(distanceX * distanceX + distanceY * distanceY);
             if (2 * distance <= (this.getSize() + other.getSize())) return true;
         }
-        return false;
+        return false; // Mọi thứ đều được thông qua để Physics giải quyết
     }
 
     private boolean isTerrainStepAllowed(double nextX, double nextY) {
@@ -168,15 +171,18 @@ public abstract class Animal extends Entity {
             return true;
         }
 
-        // 2. BỊ KẸT VẬT LÝ -> BẮT ĐẦU CƠ CHẾ TRƯỢT (SLIDING)
+        // 2. BỊ KẸT -> BẮT ĐẦU CƠ CHẾ TRƯỢT (SLIDING)
         boolean moved = false;
         
         // Thử tách riêng trục X để trượt ngang
         if (dx != 0 && tryMoveTo(this.x + dx, this.y)) {
             moved = true;
         }
-        // Nếu không trượt ngang được (hoặc vẫn còn vector Y), thử trượt dọc
-        else if (dy != 0 && tryMoveTo(this.x, this.y + dy)) {
+        
+        // BỎ CHỮ "else" Ở ĐÂY!
+        // Nếu X đi được (hoặc kẹt), vẫn tiếp tục thử trượt trên trục Y
+        // Điều này giúp thú không bị mất tốc độ khi đang lết dọc theo vật cản
+        if (dy != 0 && tryMoveTo(this.x, this.y + dy)) {
             moved = true;
         }
 
@@ -189,76 +195,76 @@ public abstract class Animal extends Entity {
     public void update(Environment env) {
         if (!isAlive()) return;
         if (this.isGrabbed) return;
-        
-        boolean isBreeding = false;
-        if (env.getClock() != null) {
-            isBreeding = env.getClock().isBreedingSeason();
-        }
+        if (!this.canTraverseWater()) {
+        	boolean isBreeding = false;
+        	if (env.getClock() != null) {
+        		isBreeding = env.getClock().isBreedingSeason();
+        	}
 
-        // HẾT MÙA SINH SẢN -> RESET LẠI CỜ ĐỂ MÙA SAU ĐẺ TIẾP
-        if (!isBreeding) {
-            this.hasBredThisSeason = false; 
-        }
+        	// HẾT MÙA SINH SẢN -> RESET LẠI CỜ ĐỂ MÙA SAU ĐẺ TIẾP
+        	if (!isBreeding) {
+        		this.hasBredThisSeason = false; 
+        	}
 
-        // --- XỬ LÝ KHÁT NƯỚC THEO MÙA ---
-        if (!isDrinking) {
-            if (isBreeding) {
-                this.thirst -= 0.015; // Mùa sinh sản (thời tiết tốt): Khát chậm
-            } else {
-                this.thirst -= 0.02; // Mùa hạn hán: Khát cực nhanh
-            }
+        	// --- XỬ LÝ KHÁT NƯỚC THEO MÙA ---
+        	if (!isDrinking ) {
+        		if (isBreeding) {
+        			this.thirst -= 0.015; // Mùa sinh sản (thời tiết tốt): Khát chậm
+        		} else {
+        			this.thirst -= 0.02; // Mùa hạn hán: Khát cực nhanh
+        		}
             
-            if (this.thirst <= 0) {
-                this.thirst = 0;
-                this.setAlive(false); 
-                return; 
-            }
-        }
+        		if (this.thirst <= 0) {
+        			this.thirst = 0;
+        			this.setAlive(false); 
+        			return; 
+        		}
+        	}
 
-        // --- XỬ LÝ ĐÓI VÀ SINH SẢN ---
-        if (this.eatingTimer <= 0) { 
-            this.hunger -= 0.01;   
+        	// --- XỬ LÝ ĐÓI VÀ SINH SẢN ---
+        	if (this.eatingTimer <= 0) { 
+        		this.hunger -= 0.01;   
             
-            if (this.hunger <= 0) {
-                this.hunger = 0;
-                this.setAlive(false);
-                return; 
-            }
+        		if (this.hunger <= 0) {
+        			this.hunger = 0;
+        			this.setAlive(false);
+        			return; 
+        		}
 
-            // CHỈ MÙA SINH SẢN VÀ CHƯA TỪNG ĐẺ/CỐ GẮNG ĐẺ MÙA NÀY
-            if (isBreeding && !this.hasBredThisSeason) {
+        		// CHỈ MÙA SINH SẢN VÀ CHƯA TỪNG ĐẺ/CỐ GẮNG ĐẺ MÙA NÀY
+        		if (isBreeding && !this.hasBredThisSeason) {
                 
-                if (this.hunger > 80 && this.thirst > 80 && Math.random() < 0.0015) {
+        			if (this.hunger > 80 && this.thirst > 80 && Math.random() < 0.0015) {
                     
-                    this.hasBredThisSeason = true; // Khóa lại
+        				this.hasBredThisSeason = true; // Khóa lại
                     
-                    if (Math.random() < this.reproductionRate) {
-                        // ĐÃ XÓA LỆNH REPRODUCE THỪA Ở ĐÂY!
-                        this.birthingTimer = 60; // Bắt đầu đếm ngược rặn đẻ
-                    } else {
-                        this.hunger -= 10; // Đẻ thất bại
-                    }
-                }
-            }
+        				if (Math.random() < this.reproductionRate) {
+        					// ĐÃ XÓA LỆNH REPRODUCE THỪA Ở ĐÂY!
+        					this.birthingTimer = 60; // Bắt đầu đếm ngược rặn đẻ
+        				} else {
+        					this.hunger -= 10; // Đẻ thất bại
+        				}
+        			}
+        		}
             
-            // ==========================================
-            // XỬ LÝ TRẠNG THÁI "ĐỨNG YÊN RẶN ĐẺ"
-            // ==========================================
-            if (this.birthingTimer > 0) {
-                this.birthingTimer--; // Trừ dần thời gian mỗi frame
+        		// ==========================================
+        		// XỬ LÝ TRẠNG THÁI "ĐỨNG YÊN RẶN ĐẺ"
+        		// ==========================================
+        		if (this.birthingTimer > 0) {
+        			this.birthingTimer--; // Trừ dần thời gian mỗi frame
                 
-                // Khi bộ đếm về đúng 0 -> Thực sự đẻ con non ra
-                if (this.birthingTimer == 0) {
-                    this.reproduce(env); // CHỈ ĐỂ DUY NHẤT 1 LỆNH ĐẺ Ở ĐÂY!
-                    this.hunger -= 40; // Đẻ xong tụt sức
-                }
+        			// Khi bộ đếm về đúng 0 -> Thực sự đẻ con non ra
+        			if (this.birthingTimer == 0) {
+        				this.reproduce(env); // CHỈ ĐỂ DUY NHẤT 1 LỆNH ĐẺ Ở ĐÂY!
+        				this.hunger -= 40; // Đẻ xong tụt sức
+        			}
                 
-                // Lệnh return này CỰC KỲ QUAN TRỌNG: 
-                // Nó chặn đứng toàn bộ code di chuyển và AI (updateStrategy) ở bên dưới.
-                return; 
-            }
+        			// Lệnh return này CỰC KỲ QUAN TRỌNG: 
+        			// Nó chặn đứng toàn bộ code di chuyển và AI (updateStrategy) ở bên dưới.
+        			return; 
+        		}
+        	}
         }
-        
         env.applySurvivalRules(this);
         this.updateStrategy(env);
 
@@ -285,7 +291,7 @@ public abstract class Animal extends Entity {
         }
 
         if (currentStrategy != null) currentStrategy.executeAction(this, env);
-
+        this.resolvePhysicalOverlaps();
         double half = size / 2.0;
         if (this.getX() < half) this.x = half;
         else if (this.getX() > env.getWidth() - half) this.x = env.getWidth() - half;
@@ -323,6 +329,64 @@ public abstract class Animal extends Entity {
         }
 
         return avoidanceVector;
+    }
+    /**
+     * HỆ THỐNG VẬT LÝ: Đẩy nhau ra nếu bị kẹt lún vào nhau (Overlapping)
+     */
+    /**
+     * HỆ THỐNG VẬT LÝ: Đẩy nhau ra và Trượt quanh gốc cây mượt mà
+     */
+    private void resolvePhysicalOverlaps() {
+        List<Entity> nearbyEntities = this.env.getEntitiesInRadius(this.x, this.y, this.size * 2);
+        
+        for (Entity other : nearbyEntities) {
+            if (this == other || !other.isAlive()) continue;
+
+            boolean isAnimal = other instanceof Animal;
+            // Kiểm tra vật cản cứng (Cây và Đá)
+            boolean isSolidObstacle = (other instanceof Stone) || ((other instanceof Tree) && ((Tree) other).isSolidObstacle());
+
+            // Chỉ xử lý xô đẩy Động vật, Cây và Đá
+            if (!isAnimal && !isSolidObstacle) continue;
+
+            // Bỏ qua thiên địch (Cho phép cắn nhau)
+            if (isAnimal) {
+                if (this instanceof Wolf && other instanceof Rabbit) continue;
+                if (this instanceof Rabbit && other instanceof Wolf) continue;
+                if (this instanceof Elephant && other instanceof Wolf) continue;
+                if (this instanceof Wolf && other instanceof Elephant) continue;
+                if (this.getClass()==other.getClass()) continue;
+            }
+
+            double dx = this.x - other.getX();
+            double dy = this.y - other.getY();
+            double distance = Math.sqrt(dx * dx + dy * dy);
+            
+            double minSafeDistance = (this.getSize() / 2.0) + (other.getSize() / 2.0);
+
+            if (distance > 0 && distance < minSafeDistance) {
+                double overlap = minSafeDistance - distance;
+                double pushX = 0, pushY = 0;
+
+                if (isSolidObstacle) {
+                    // CÂY/ĐÁ LÀ VẬT THỂ CHẾT (KHỐI LƯỢNG VÔ CỰC)
+                    // Thú sẽ bị gốc cây đẩy văng ra 100%, kết hợp với hướng đi tới sẽ tạo ra hiệu ứng trượt vòng quanh gốc!
+                    pushX = (dx / distance) * overlap;
+                    pushY = (dy / distance) * overlap;
+                } else {
+                    // Thú xô thú (Đẩy theo tỷ lệ kích thước)
+                    double totalSize = this.getSize() + other.getSize();
+                    double pushRatio = other.getSize() / totalSize; 
+                    pushX = (dx / distance) * overlap * pushRatio;
+                    pushY = (dy / distance) * overlap * pushRatio;
+                }
+
+                if (isTerrainStepAllowed(this.x + pushX, this.y + pushY)) {
+                    this.x += pushX;
+                    this.y += pushY;
+                }
+            }
+        }
     }
     
 }

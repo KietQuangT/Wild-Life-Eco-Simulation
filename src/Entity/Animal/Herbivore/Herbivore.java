@@ -8,6 +8,7 @@ import Entity.Animal.Carnivore.Carnivore;
 import Entity.Plant.Grass;
 import Environment.Environment;
 import SurvivalStrategy.FindWaterStrategy;
+import SurvivalStrategy.FindFoodStrategy; // <-- THÊM IMPORT NÀY
 import SurvivalStrategy.HunterStrategy;
 import SurvivalStrategy.PassiveStrategy;
 import SurvivalStrategy.ScaredStrategy;
@@ -15,14 +16,13 @@ import SurvivalStrategy.ScaredStrategy;
 public abstract class Herbivore extends Animal {
 
     /**
-     * Khi đã sợ: chỉ bình tĩnh lại khi không còn sói trong vòng vision * factor (tránh bật tắt Scared/Passive
-     * liên tục khi sói lướt qua biên tầm nhìn).
+     * Khi đã sợ: chỉ bình tĩnh lại khi không còn sói trong vòng vision * factor
      */
     private static final double PREDATOR_RELEASE_FACTOR = 1.42;
     
     // --- KHAI BÁO BIẾN COOLDOWN ---
     protected int scaredCooldownTimer = 0;
-    protected final int MAX_SCARED_COOLDOWN = 120; // 120 frames (khoảng 2 giây ở 60FPS) tiếp tục hoảng loạn sau khi mất dấu sói
+    protected final int MAX_SCARED_COOLDOWN = 120; // 120 frames tiếp tục hoảng loạn sau khi mất dấu sói
 
     public Herbivore(double x, double y, Environment env) {
         super(x, y, env);
@@ -106,7 +106,7 @@ public abstract class Herbivore extends Animal {
             prioritizeFood = (this.hunger <= 60);
         }
 
-        // --- 5. HỆ THỐNG ƯU TIÊN CHIẾN THUẬT ---
+        // --- 5. SỬA Ở ĐÂY: HỆ THỐNG ƯU TIÊN CHIẾN THUẬT ---
         if (shouldFlee) {
             this.setDrinking(false);
             if (!(getCurrentStrategy() instanceof ScaredStrategy)) {
@@ -118,9 +118,17 @@ public abstract class Herbivore extends Animal {
                 setCurrentStrategy(new FindWaterStrategy());
             }
         } 
-        else if (prioritizeFood && seeFood) {
-            if (!(getCurrentStrategy() instanceof HunterStrategy)) {
-                setCurrentStrategy(new HunterStrategy());
+        else if (prioritizeFood) {
+            if (seeFood) {
+                // Thấy cỏ -> Lao tới ăn
+                if (!(getCurrentStrategy() instanceof HunterStrategy)) {
+                    setCurrentStrategy(new HunterStrategy());
+                }
+            } else {
+                // Đói mà chưa thấy cỏ -> Chạy dò đường
+                if (!(getCurrentStrategy() instanceof FindFoodStrategy)) {
+                    setCurrentStrategy(new FindFoodStrategy());
+                }
             }
         } 
         else {
@@ -149,15 +157,13 @@ public abstract class Herbivore extends Animal {
     @Override
     public void finishEating() {
         if (targetFood != null && targetFood.isAlive() && this.isCloseEnoughToEat(targetFood)) {
-            this.hunger += 50; // Ăn 1 miếng hồi 50 đói
+            this.hunger += 50; 
             
-            // Khóa max 100 để không bị lố
             if (this.hunger > this.maxHunger) {
                 this.hunger = this.maxHunger;
             }
-            
             targetFood.setAlive(false);
         }
         this.targetFood = null;
     }
-}
+}	

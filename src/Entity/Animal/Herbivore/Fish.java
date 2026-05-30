@@ -25,7 +25,7 @@ public class Fish extends Animal {
     }
 
      @Override
-    protected boolean canTraverseWater() {
+    public boolean canTraverseWater() {
         return true; // Cá vào ô nước
     }
 

@@ -35,6 +35,7 @@ import Entity.Animal.Carnivore.Carnivore;
 import Entity.Animal.Herbivore.Fish;
 import Entity.Animal.Herbivore.Herbivore;
 import Entity.Obtacle.Stone;
+import Entity.Plant.Apple;
 import Entity.Plant.Plant;
 import Entity.Plant.SeedlingTree;
 import Environment.Environment;
@@ -279,10 +280,32 @@ public class BasicRenderer extends JPanel implements IRenderer {
 
                 // Vẽ hình dáng các sinh vật theo từng class cụ thể
                 g2.setColor(e.getColor());
-                if (e instanceof Herbivore) g2.fillOval(ex - r, ey - r, e.getSize(), e.getSize());
-                else if (e instanceof Carnivore) g2.fillRect(ex - r, ey - r, e.getSize(), e.getSize());
-                else if (e instanceof Plant) g2.fillOval(ex - r, ey - r, e.getSize(), e.getSize());
-                else if (e instanceof Fish) g2.fillOval(ex - r, ey - r, e.getSize(), e.getSize());
+             // Vẽ hình dáng các sinh vật theo từng class cụ thể
+                g2.setColor(e.getColor());
+                
+                if (e instanceof Herbivore) {
+                    g2.fillOval(ex - r, ey - r, e.getSize(), e.getSize());
+                } 
+                else if (e instanceof Carnivore) {
+                    g2.fillRect(ex - r, ey - r, e.getSize(), e.getSize());
+                } 
+                // === THÊM QUẢ TÁO VÀO ĐÂY (PHẢI NẰM TRƯỚC PLANT) ===
+             // === VẼ QUẢ TÁO ===
+                else if (e instanceof Apple) {
+                    // Vẽ hình tròn vo màu đỏ
+                    g2.fillOval(ex - r, ey - r, e.getSize(), e.getSize());
+                    
+                    // Vẽ thêm viền đen sẫm cho trái táo nổi bật trên nền cỏ
+                    g2.setColor(new Color(100, 0, 0));
+                    g2.drawOval(ex - r, ey - r, e.getSize(), e.getSize());
+                } 
+                // ==================
+                else if (e instanceof Plant) {
+                    g2.fillOval(ex - r, ey - r, e.getSize(), e.getSize());
+                }
+                else if (e instanceof Fish) {
+                    g2.fillOval(ex - r, ey - r, e.getSize(), e.getSize());
+                }
                 
                 // ==========================================
                 // THÊM MỚI: VẼ DẤU HIỆU ĐANG ĐẺ CON
@@ -355,28 +378,39 @@ public class BasicRenderer extends JPanel implements IRenderer {
         if (currentEnv == null || currentEnv.getClock() == null) return;
         
         String timeStr = currentEnv.getClock().getTimeString();
-        String seasonStr = currentEnv.getClock().getSeasonName();
+        String seasonStr = "Season: " + currentEnv.getClock().getSeasonName(); // Gộp chuỗi để đo
         boolean isBreeding = currentEnv.getClock().isBreedingSeason();
 
-        g2.setFont(new Font("Segoe UI", Font.BOLD, 18));
+        g2.setFont(new Font("Segoe UI", Font.BOLD, 14));
+        
+        // --- 1. DÙNG FONTMETRICS ĐỂ ĐO CHIỀU DÀI CHỮ ---
+        java.awt.FontMetrics fm = g2.getFontMetrics();
+        int timeWidth = fm.stringWidth(timeStr);
+        int seasonWidth = fm.stringWidth(seasonStr);
+        int maxTextWidth = Math.max(timeWidth, seasonWidth); // Lấy độ dài của dòng dài hơn
+
+        // --- 2. TÍNH TOÁN KÍCH THƯỚC KHUNG BO KHÍT ---
+        int paddingX = 12; // Căn lề trái/phải 12 pixel
+        int boxWidth = maxTextWidth + paddingX * 2; // Khung tự động giãn theo chữ
+        int boxHeight = 42; // Chiều cao cố định vừa khít 2 dòng cỡ 14
+
         int xUI = 20; 
-        int yUI = getHeight() - 30; // Tọa độ mỏ neo ở góc dưới
+        int yUI = getHeight() - 25; 
 
-        // 1. Mở rộng khung nền đen để chứa 2 dòng chữ
+        // --- 3. VẼ KHUNG NỀN ÔM SÁT ---
         g2.setColor(new Color(0, 0, 0, 110));
-        g2.fillRoundRect(xUI - 10, yUI - 45, 220, 55, 15, 15);
+        g2.fillRoundRect(xUI - paddingX, yUI - 34, boxWidth, boxHeight, 12, 12);
 
-        // 2. Vẽ dòng Thời gian (màu trắng)
+        // --- 4. VẼ CHỮ ---
         g2.setColor(Color.WHITE);
-        g2.drawString(timeStr, xUI, yUI - 22);
+        g2.drawString(timeStr, xUI, yUI - 18);
 
-        // 3. Vẽ dòng Mùa (Đổi màu theo trạng thái)
         if (isBreeding) {
-            g2.setColor(new Color(255, 130, 180)); // Màu hồng nhạt cho mùa sinh sản
+            g2.setColor(new Color(255, 130, 180)); // Mùa sinh sản (Hồng)
         } else {
-            g2.setColor(new Color(135, 206, 235)); // Màu xanh dương nhạt cho mùa bình thường
+            g2.setColor(new Color(135, 206, 235)); // Mùa bình thường (Xanh)
         }
-        g2.drawString("Season: " + seasonStr, xUI, yUI + 2);
+        g2.drawString(seasonStr, xUI, yUI + 2);
     }
 
     private JButton makeZoomButton(String text, int x, int y) {

@@ -4,8 +4,10 @@ import java.awt.Color;
 import java.util.List;
 
 import Entity.Entity;
-import Entity.Animal.Carnivore.Wolf; // NHỚ IMPORT CLASS WOLF
+import Entity.Animal.Carnivore.Wolf;
+import Entity.Plant.Apple;
 import Environment.Environment;
+import SurvivalStrategy.FindFoodStrategy; // <-- THÊM IMPORT NÀY
 import SurvivalStrategy.FindWaterStrategy;
 import SurvivalStrategy.HunterStrategy;
 import SurvivalStrategy.PassiveStrategy;
@@ -66,16 +68,24 @@ public class Elephant extends Herbivore {
             prioritizeFood = (this.hunger <= 60);
         }
 
-        // --- 4. HỆ THỐNG ƯU TIÊN CHIẾN THUẬT ---
+        // --- 4. SỬA Ở ĐÂY: HỆ THỐNG ƯU TIÊN CHIẾN THUẬT ---
         // Voi không có shouldFlee vì nó không sợ Sói
         if (prioritizeWater) {
             if (!(this.currentStrategy instanceof FindWaterStrategy)) {
                 this.setCurrentStrategy(new FindWaterStrategy());
             }
         } 
-        else if (prioritizeFood && seeFood) {
-            if (!(getCurrentStrategy() instanceof HunterStrategy)) {
-                setCurrentStrategy(new HunterStrategy());
+        else if (prioritizeFood) {
+            if (seeFood) {
+                // Thấy cỏ -> Bật Hunter ăn cỏ
+                if (!(getCurrentStrategy() instanceof HunterStrategy)) {
+                    setCurrentStrategy(new HunterStrategy());
+                }
+            } else {
+                // Mù mờ -> Chạy tìm cỏ
+                if (!(getCurrentStrategy() instanceof FindFoodStrategy)) {
+                    setCurrentStrategy(new FindFoodStrategy());
+                }
             }
         } 
         else {
@@ -84,69 +94,79 @@ public class Elephant extends Herbivore {
             }
         }
     }
+    
     // --- THÊM HÀM NÀY ĐỂ XỬ LÝ LOGIC DẪM CHẾT SÓI ---
+ // --- THÊM HÀM NÀY ĐỂ XỬ LÝ LOGIC VOI HÚC VĂNG VÀ DẪM CHẾT SÓI ---
     @Override
     public void update(Environment env) {
-        // 1. Chạy các logic sinh tồn, đói, khát, di chuyển mặc định của Animal
+        // 1. Chạy các logic sinh tồn, AI, và xô đẩy vật lý mặc định của Animal
         super.update(env);
 
-        // 2. Kiểm tra va chạm vật lý với Sói
+        // 2. Kỹ năng đặc biệt của Voi: HÚC VĂNG
         if (this.isAlive()) {
-            // Lấy danh sách thực thể xung quanh (quét bằng kích thước của voi là đủ)
             double checkRadius = this.getSize(); 
             List<Entity> nearby = env.getEntitiesInRadius(this.getX(), this.getY(), checkRadius);
 
             if (nearby != null) {
                 for (Entity e : nearby) {
-                    // Nếu chạm trúng con sói đang sống
+                    // Nếu kẻ va chạm là một con Sói đang sống
                     if (e instanceof Wolf && e.isAlive()) {
                         
-                        // Tính toán khoảng cách chính xác giữa tâm Voi và tâm Sói
-                        double dx = this.getX() - e.getX();
-                        double dy = this.getY() - e.getY();
+                        // Tính hướng văng: Vector từ tâm Voi chĩa thẳng sang tâm Sói
+                        double dx = e.getX() - this.getX(); 
+                        double dy = e.getY() - this.getY();
                         double distance = Math.sqrt(dx * dx + dy * dy);
                         
-                        // Bán kính va chạm = Bán kính Voi + Bán kính Sói
                         double touchDistance = (this.getSize() / 2.0) + (e.getSize() / 2.0);
 
-                        // Nếu khoảng cách thực tế nhỏ hơn hoặc bằng tổng bán kính -> Va chạm!
+                        // Va chạm xảy ra!
                         if (distance <= touchDistance) {
-                            e.setAlive(false); // Sói bẹp ruột chết ngay lập tức
+                            
+                            // Tránh lỗi chia cho 0 nếu 2 con xui xẻo sinh ra trùng tâm 100%
+                            if (distance == 0) distance = 0.1;
+
+                            // TÍNH TOÁN LỰC HẤT VĂNG (Văng xa 40 pixel)
+                            double knockbackForce = 40.0;
+                            double pushX = (dx / distance) * knockbackForce;
+                            double pushY = (dy / distance) * knockbackForce;
+
+                            // Ép Sói văng ra bằng hàm move() (tự động trượt dọc theo gốc cây/bờ hồ nếu bị kẹt)
+                            ((Wolf) e).move(pushX, pushY);
+
+                            // Sau khi văng ra, Sói bẹp ruột chết luôn!
+                            // (Mẹo: Nếu sau này bạn có làm thanh máu HP, thay lệnh setAlive thành trừ máu nhé)
+                            e.setAlive(false); 
                         }
                     }
                 }
             }
         }
     }
+    
+
     @Override
     protected void reproduce(Environment env) {
-        double babySize = 10.0; // Thỏ con đẻ ra nhỏ hơn thỏ mẹ (mẹ size 15)
+        double babySize = 10.0; 
         double halfSize = babySize / 2.0;
         
         double babyX = this.getX();
         double babyY = this.getY();
         boolean validPosition = false;
 
-        // Thử tìm chỗ trống xung quanh tối đa 10 lần
         for (int i = 0; i < 10; i++) {
-            double offset = 50.0; // Bán kính tìm chỗ đẻ
+            double offset = 50.0; 
             double tempX = this.getX() + (Math.random() * offset * 2 - offset);
             double tempY = this.getY() + (Math.random() * offset * 2 - offset);
 
-            // 1. Chặn không cho văng ra mép map
             if (tempX < halfSize) tempX = halfSize;
             if (tempY < halfSize) tempY = halfSize;
             if (tempX > env.getWidth() - halfSize) tempX = env.getWidth() - halfSize;
             if (tempY > env.getHeight() - halfSize) tempY = env.getHeight() - halfSize;
 
-            // ==========================================
-            // 2. CHẶN RỚT XUỐNG NƯỚC: Nếu không phải đất liền -> Bỏ qua, tìm lại!
-            // ==========================================
             if (!env.isTerrestrialTerrainAt(tempX, tempY)) {
-                continue; // Lệnh continue sẽ bỏ qua các bước dưới và vòng lại (i++)
+                continue; 
             }
 
-            // 3. Kiểm tra xem vị trí tempX, tempY này có đè lên ai không
             boolean isColliding = false;
             List<Entity> nearby = env.getEntitiesInRadius(tempX, tempY, babySize * 2);
             if (nearby != null) {
@@ -161,25 +181,48 @@ public class Elephant extends Herbivore {
                 }
             }
 
-            // Nếu không chạm ai và là đất liền -> Vị trí tuyệt vời!
             if (!isColliding) {
                 babyX = tempX;
                 babyY = tempY;
                 validPosition = true;
-                break; // Tìm được rồi thì thoát vòng lặp
+                break; 
             }
         }
 
-        // CHỈ sinh con ra nếu tìm được chỗ trống
         if (validPosition) {
             Elephant baby = new Elephant(babyX, babyY, env);
-            // Có thể thêm baby.setHunger(60) và baby.setThirst(60) để nó tự đi tìm ăn
-            
-            // Khóa sinh sản mùa đầu tiên của con non
             baby.setHasBredThisSeason(true);
-            
-            // QUAN TRỌNG: Dùng addPendingEntity để game không bị Crash!
             env.spawnEntity(baby);
         }
+    }
+    @Override
+    public boolean canEat(Entity food) {
+        // Voi sành ăn: Chỉ thèm ăn Táo, chê Cỏ!
+        return food instanceof Apple;
+    }
+
+    @Override
+    public void finishEating() {
+        if (targetFood != null && targetFood.isAlive() && this.isCloseEnoughToEat(targetFood)) {
+            
+            this.hunger += 40; // Ăn 1 quả táo hồi 40 đói
+            if (this.hunger > this.maxHunger) {
+                this.hunger = this.maxHunger;
+            }
+
+            // Ăn xong thì quả táo biến mất (chết) ngay lập tức
+            targetFood.setAlive(false);
+        }
+        
+        // Nhai xong thì xóa mục tiêu
+        this.targetFood = null;
+    }
+ // --- 1. CHO VOI VÒI DÀI ĐỂ VỚI LẤY TÁO MÀ KHÔNG CẦN ÉP SÁT CÂY ---
+    @Override
+    public boolean isCloseEnoughToEat(Entity food) {
+        double dist = Math.hypot(this.getX() - food.getX(), this.getY() - food.getY());
+        // Bán kính voi + Bán kính thức ăn + 25 pixel (Chiều dài cái vòi)
+        // Voi có thể thò vòi hái táo từ xa mà không sợ bị gốc cây đẩy ra!
+        return dist <= (this.getSize() / 2.0 + food.getSize() / 2.0 + 10.0);
     }
 }

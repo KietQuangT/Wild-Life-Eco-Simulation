@@ -8,6 +8,7 @@ import Entity.Animal.Herbivore.Elephant;
 import Entity.Animal.Herbivore.Herbivore;
 import Environment.Environment;
 import SurvivalStrategy.FindWaterStrategy;
+import SurvivalStrategy.FindFoodStrategy; // <-- THÊM IMPORT NÀY
 import SurvivalStrategy.HunterStrategy;
 import SurvivalStrategy.PassiveStrategy;
 import SurvivalStrategy.ScaredStrategy;
@@ -41,6 +42,7 @@ public abstract class Carnivore extends Animal {
         }
         return false;
     }
+
     @Override
     public void finishEating() {
         if (targetFood != null && targetFood.isAlive() && this.isCloseEnoughToEat(targetFood)) {
@@ -131,15 +133,23 @@ public abstract class Carnivore extends Animal {
                 prioritizeFood = (this.hunger <= 70);
             }
 
-            // Thực thi hành động
+            // SỬA Ở ĐÂY: Triển khai 2 giai đoạn tìm mồi
             if (prioritizeWater) {
                 if (!(this.currentStrategy instanceof FindWaterStrategy)) {
                     this.setCurrentStrategy(new FindWaterStrategy());
                 }
             }
-            else if (prioritizeFood && seePrey) {
-                if (!(this.currentStrategy instanceof HunterStrategy)) {
-                    this.setCurrentStrategy(new HunterStrategy());
+            else if (prioritizeFood) {
+                if (seePrey) {
+                    // Thấy mồi -> Rượt cắn
+                    if (!(this.currentStrategy instanceof HunterStrategy)) {
+                        this.setCurrentStrategy(new HunterStrategy());
+                    }
+                } else {
+                    // Mù mờ -> Chạy dò map lùng sục
+                    if (!(this.currentStrategy instanceof FindFoodStrategy)) {
+                        this.setCurrentStrategy(new FindFoodStrategy());
+                    }
                 }
             } else {
                 if (!(this.currentStrategy instanceof PassiveStrategy)) {

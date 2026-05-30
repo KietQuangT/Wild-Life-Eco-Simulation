@@ -83,7 +83,7 @@ public class SimulationEngine {
                     if (grassRespawnTimerMs >= nextGrassRespawnDelayMs) {
                         spawnRandom(1, (x, y) -> new Grass(x, y, env), true);
                         grassRespawnTimerMs = 0;
-                        nextGrassRespawnDelayMs = 5000 + (int) (Math.random() * 3000);
+                        nextGrassRespawnDelayMs = 2000 + (int) (Math.random() * 2000);
                     }
                 }
             }
