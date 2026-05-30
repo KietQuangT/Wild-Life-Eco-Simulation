@@ -7,6 +7,8 @@ import Entity.Entity;
 import Entity.Animal.Carnivore.Wolf;
 import Entity.Plant.Apple;
 import Environment.Environment;
+import Event.EventManager;
+import Event.EventType;
 import SurvivalStrategy.FindFoodStrategy; // <-- THÊM IMPORT NÀY
 import SurvivalStrategy.FindWaterStrategy;
 import SurvivalStrategy.HunterStrategy;
@@ -136,6 +138,10 @@ public class Elephant extends Herbivore {
                             // Sau khi văng ra, Sói bẹp ruột chết luôn!
                             // (Mẹo: Nếu sau này bạn có làm thanh máu HP, thay lệnh setAlive thành trừ máu nhé)
                             e.setAlive(false); 
+                            EventManager.addEvent(
+                                    EventType.DEATH, 
+                                    "Elephant violently crushed a Wolf at (" + (int)e.getX() + ", " + (int)e.getY() + ")"
+                            );
                         }
                     }
                 }
@@ -225,5 +231,13 @@ public class Elephant extends Herbivore {
         // Bán kính voi + Bán kính thức ăn + 25 pixel (Chiều dài cái vòi)
         // Voi có thể thò vòi hái táo từ xa mà không sợ bị gốc cây đẩy ra!
         return dist <= (this.getSize() / 2.0 + food.getSize() / 2.0 + 10.0);
+    }
+    @Override
+    public void setDrinking(boolean drinking) {
+        // Chỉ báo log vào khoảnh khắc nó BẮT ĐẦU cúi xuống uống nước (từ false sang true)
+        if (!this.isDrinking && drinking) {
+            this.onDrink(); // Gọi hàm báo log ở class cha Animal
+        }
+        super.setDrinking(drinking); // Cập nhật biến trạng thái
     }
 }

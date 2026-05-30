@@ -173,7 +173,7 @@ public abstract class Herbivore extends Animal {
             	    + " at ("
                     + (int)this.getX() + ", "
                     + (int)this.getY() + ")"
-);
+            );
             targetFood.setAlive(false);
         }
         this.targetFood = null;
