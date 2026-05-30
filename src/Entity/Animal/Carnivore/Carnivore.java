@@ -77,6 +77,7 @@ public abstract class Carnivore extends Animal {
             this.scaredCooldown--;
         } else if (this.thirst >= this.maxThirst) {
             this.thirst = this.maxThirst;
+            onDrink();
             if (this.currentStrategy instanceof FindWaterStrategy) {
                 this.setDrinking(false);
                 this.setCurrentStrategy(null); 

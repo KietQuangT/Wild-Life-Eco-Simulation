@@ -10,6 +10,7 @@ public class DashboardController {
 
     public DashboardController(DashboardPanel panel, JFrame frame) {
         this.panel = panel;
+        this.panel.setFocusable(true); // Đảm bảo bảng có thể nhận sự kiện
 
         // KeyBindings: Bắt phím F ổn định nhất
         JRootPane rootPane = frame.getRootPane();
@@ -31,5 +32,6 @@ public class DashboardController {
                                   panel.getY() + e.getY() - mouseOffset.y);
             }
         });
+     // Trong DashboardPanel constructor
     }
 }

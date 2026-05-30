@@ -406,5 +406,14 @@ public abstract class Animal extends Entity {
             + (int)baby.getY() + ")"
         );
     }
+    protected void onDrink() {
+        EventManager.addEvent(
+            EventType.DRINK, 
+            this.getClass().getSimpleName()
+            + " is drinking water at ("
+            + (int)this.getX() + ", "
+            + (int)this.getY() + ")"
+        );
+    }
     
 }
