@@ -453,12 +453,10 @@ public class BasicRenderer extends JPanel implements IRenderer {
             protected void paintComponent(Graphics g) {
                 Graphics2D g2 = (Graphics2D) g.create();
                 g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-
                 if (getModel().isPressed()) g2.setColor(new Color(70, 75, 85));
                 else g2.setColor(new Color(50, 55, 65));
                 
                 g2.fillRoundRect(0, 0, getWidth(), getHeight(), 10, 10);
-
                 g2.setColor(new Color(90, 95, 110));
                 g2.setStroke(new BasicStroke(1.4f));
                 g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 10, 10);
@@ -468,7 +466,6 @@ public class BasicRenderer extends JPanel implements IRenderer {
                 java.awt.FontMetrics fm = g2.getFontMetrics();
                 int textX = (getWidth() - fm.stringWidth(text)) / 2;
                 int textY = (getHeight() - fm.getHeight()) / 2 + fm.getAscent();
-                
                 if (text.equals("\u2261")) textY -= 2; // Chỉnh tâm chữ Menu
                 
                 g2.drawString(text, textX, textY);

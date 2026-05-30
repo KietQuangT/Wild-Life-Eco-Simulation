@@ -136,9 +136,27 @@ public class GraphicRenderer extends JPanel implements IRenderer {
         });
 
         // Xử lý Click và Nhấn giữ chuột
+     // Xử lý Click và Nhấn giữ chuột
         this.addMouseListener(new MouseAdapter() {
             @Override
             public void mousePressed(MouseEvent e) {
+                
+                // =======================================================
+                // THÊM ĐOẠN NÀY ĐỂ BẮT SỰ KIỆN NÚT DELETE BÊN GRAPHIC 👇
+                // =======================================================
+                if (SwingUtilities.isLeftMouseButton(e)
+                        && sidebarVisible
+                        && selectedEntity != null) {
+
+                    if (statPanel.handleMouseClick(e, selectedEntity)) {
+                        selectedEntity = null;
+                        sidebarVisible = false;
+                        repaint();
+                        return; // Bấm trúng thì thoát luôn, không chạy xuống dưới nữa
+                    }
+                }
+                // =======================================================
+
                 if (SwingUtilities.isLeftMouseButton(e)) {
                     panDragStart = e.getPoint();
                     isDragging = false;
@@ -157,6 +175,8 @@ public class GraphicRenderer extends JPanel implements IRenderer {
                     }
                 }
             }
+
+            // ... (Phần mouseReleased bên dưới giữ nguyên) ...
 
             @Override
             public void mouseReleased(MouseEvent e) {
@@ -451,31 +471,44 @@ public class GraphicRenderer extends JPanel implements IRenderer {
     }
 
     private void drawClock(Graphics2D g2) {
-        if (currentEnv == null || currentEnv.getClock() == null) {
-            return;
-        }
-
+        if (currentEnv == null || currentEnv.getClock() == null) return;
+        
         String timeStr = currentEnv.getClock().getTimeString();
-        String seasonStr = currentEnv.getClock().getSeasonName();
+        String seasonStr = "Season: " + currentEnv.getClock().getSeasonName(); // Gộp chuỗi để đo
         boolean isBreeding = currentEnv.getClock().isBreedingSeason();
 
-        g2.setFont(new Font("Segoe UI", Font.BOLD, 18));
-        int xUI = 20;
-        int yUI = getHeight() - 30;
+        g2.setFont(new Font("Segoe UI", Font.BOLD, 14));
+        
+        // --- 1. DÙNG FONTMETRICS ĐỂ ĐO CHIỀU DÀI CHỮ ---
+        java.awt.FontMetrics fm = g2.getFontMetrics();
+        int timeWidth = fm.stringWidth(timeStr);
+        int seasonWidth = fm.stringWidth(seasonStr);
+        int maxTextWidth = Math.max(timeWidth, seasonWidth); // Lấy độ dài của dòng dài hơn
 
+        // --- 2. TÍNH TOÁN KÍCH THƯỚC KHUNG BO KHÍT ---
+        int paddingX = 12; // Căn lề trái/phải 12 pixel
+        int boxWidth = maxTextWidth + paddingX * 2; // Khung tự động giãn theo chữ
+        int boxHeight = 42; // Chiều cao cố định vừa khít 2 dòng cỡ 14
+
+        int xUI = 20; 
+        int yUI = getHeight() - 25; 
+
+        // --- 3. VẼ KHUNG NỀN ÔM SÁT ---
         g2.setColor(new Color(0, 0, 0, 110));
-        g2.fillRoundRect(xUI - 10, yUI - 45, 220, 55, 15, 15);
+        g2.fillRoundRect(xUI - paddingX, yUI - 34, boxWidth, boxHeight, 12, 12);
 
+        // --- 4. VẼ CHỮ ---
         g2.setColor(Color.WHITE);
-        g2.drawString(timeStr, xUI, yUI - 22);
+        g2.drawString(timeStr, xUI, yUI - 18);
 
         if (isBreeding) {
-            g2.setColor(new Color(255, 130, 180));
+            g2.setColor(new Color(255, 130, 180)); // Mùa sinh sản (Hồng)
         } else {
-            g2.setColor(new Color(135, 206, 235));
+            g2.setColor(new Color(135, 206, 235)); // Mùa bình thường (Xanh)
         }
-        g2.drawString("Season: " + seasonStr, xUI, yUI + 2);
+        g2.drawString(seasonStr, xUI, yUI + 2);
     }
+
 
     private JButton makeToolbarButton(String text, int x, int y) {
         JButton btn = new JButton(text) {
