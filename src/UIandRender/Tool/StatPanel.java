@@ -21,6 +21,7 @@ import Entity.Animal.Herbivore.Herbivore;
 import Entity.Animal.Herbivore.Rabbit;
 import Entity.Obtacle.Stone;
 import Entity.Plant.Alga;
+import Entity.Plant.Apple;
 import Entity.Plant.Grass;
 import Entity.Plant.MatureTree;
 import Entity.Plant.SeedlingTree;
@@ -73,6 +74,7 @@ public class StatPanel {
         if (e instanceof Alga)         return "alga";
         if (e instanceof MatureTree)   return "tree";
         if (e instanceof SeedlingTree) return "seedling";
+        if (e instanceof Apple)        return "apple";
         if (e instanceof Grass)        return "grass";
         if (e instanceof Carnivore)    return "wolf";
         if (e instanceof Herbivore)    return "rabbit";
@@ -88,6 +90,7 @@ public class StatPanel {
         if (e instanceof Alga)         return "Aquatic Plant";
         if (e instanceof MatureTree)   return "Mature Tree";
         if (e instanceof SeedlingTree) return "Seedling";
+        if (e instanceof Apple)        return "Apple";
         if (e instanceof Grass)        return "Plant";
         if (e instanceof Carnivore)    return "Carnivore";
         if (e instanceof Herbivore)    return "Herbivore";
