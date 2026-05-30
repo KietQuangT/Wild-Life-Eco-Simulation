@@ -12,6 +12,8 @@ import SurvivalStrategy.FindFoodStrategy; // <-- THÊM IMPORT NÀY
 import SurvivalStrategy.HunterStrategy;
 import SurvivalStrategy.PassiveStrategy;
 import SurvivalStrategy.ScaredStrategy;
+import Event.EventManager;
+import Event.EventType;
 
 public abstract class Herbivore extends Animal {
 
@@ -162,6 +164,15 @@ public abstract class Herbivore extends Animal {
             if (this.hunger > this.maxHunger) {
                 this.hunger = this.maxHunger;
             }
+            EventManager.addEvent(
+            	    EventType.EAT,
+            	    this.getClass().getSimpleName()
+            	    + " ate "
+            	    + targetFood.getClass().getSimpleName()
+            	    + " at ("
+                    + (int)this.getX() + ", "
+                    + (int)this.getY() + ")"
+            		);
             targetFood.setAlive(false);
         }
         this.targetFood = null;

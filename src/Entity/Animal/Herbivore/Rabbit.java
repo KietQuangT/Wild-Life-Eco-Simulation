@@ -81,6 +81,7 @@ public class Rabbit extends Herbivore {
             
             // QUAN TRỌNG: Dùng addPendingEntity để game không bị Crash!
             env.spawnEntity(baby);
+            onBirth(baby);
         }
     }
 }

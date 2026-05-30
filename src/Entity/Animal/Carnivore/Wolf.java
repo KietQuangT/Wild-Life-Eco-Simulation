@@ -5,6 +5,9 @@ import java.util.List;
 import Entity.Entity;
 import Environment.Environment;
 import SurvivalStrategy.PassiveStrategy;
+import Event.EventManager;
+import Event.EventType;
+
 public class Wolf extends Carnivore{
 
 	public Wolf(double x,double y,Environment env) {
@@ -82,6 +85,8 @@ public class Wolf extends Carnivore{
             
             // QUAN TRỌNG: Dùng addPendingEntity để game không bị Crash!
             env.spawnEntity(baby);
+            // sói đẻ con
+            onBirth(baby);
         }
     }
 }

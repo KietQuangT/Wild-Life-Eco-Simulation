@@ -193,6 +193,7 @@ public class Elephant extends Herbivore {
             Elephant baby = new Elephant(babyX, babyY, env);
             baby.setHasBredThisSeason(true);
             env.spawnEntity(baby);
+            onBirth(baby);
         }
     }
     @Override

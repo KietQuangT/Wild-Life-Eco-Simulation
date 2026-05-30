@@ -1,7 +1,10 @@
 package Entity;
+
 import java.awt.Color;
 
 import Environment.Environment;
+import Event.EventManager;
+import Event.EventType;
 
 public abstract class Entity {
 	protected double x;
@@ -29,9 +32,18 @@ public abstract class Entity {
 	public double getY() {
 		return y;
 	}
-	
-	public void setAlive(boolean isAlive) {
-		this.isAlive = isAlive;
+	// thêm sự chết 
+	public void setAlive(boolean alive) {
+
+	    if (this.isAlive && !alive) {
+
+	        EventManager.addEvent(
+	            EventType.DEATH,
+	            this.getClass().getSimpleName() + " died"
+	        );
+	    }
+
+	    this.isAlive = alive;
 	}
 
 	public Entity(double x,double y,Environment env) {

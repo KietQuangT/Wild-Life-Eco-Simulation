@@ -11,6 +11,11 @@ import UIandRender.Card.BasicRenderer;
 import UIandRender.Card.Menu;
 import UIandRender.Card.Setup;
 
+// Import các class mới thuộc package UIandRenderer.Event
+import UIandRenderer.Event.DashboardModel;
+import UIandRenderer.Event.DashboardPanel;
+import UIandRenderer.Event.DashboardController;
+
 public class Main {
 
     private JFrame frame;
@@ -21,6 +26,9 @@ public class Main {
     private BasicRenderer gameScreen;
     private Setup setupScreen;
     private SimulationEngine engine;
+    
+    // Khai báo biến global để quản lý Dashboard
+    private DashboardPanel dashboard; 
 
     public Main(int width, int height) {
         frame = new JFrame("Hệ Sinh Thái Hoang Dã");
@@ -83,21 +91,35 @@ public class Main {
         );
     }
 
-    private void startGame(double forest, double lake, int rabbits, int wolves, int trees, int grass,int fish,int alga, int elephant,int stones) {
+    private void startGame(double forest, double lake, int rabbits, int wolves, int trees, int grass, int fish, int alga, int elephant, int stones) {
         stopEngine();
         cardLayout.show(cardPanel, "GAME");
 
-        // ĐỌC KÍCH THƯỚC MÀN HÌNH HỆ THỐNG (Window Screen Size)
         Dimension screenSize = Toolkit.getDefaultToolkit().getScreenSize();
         final int winW = screenSize.width;
         final int winH = screenSize.height;
 
-        System.out.println("Bắt đầu Game với Map hệ thống: " + winW + "x" + winH);
-
-        // Khởi tạo luồng Engine mới
         new Thread(() -> {
-            engine = new SimulationEngine(gameScreen, winW, winH, forest, lake, rabbits, wolves, trees, grass, fish,alga, elephant,stones);
+            engine = new SimulationEngine(gameScreen, winW, winH, forest, lake, rabbits, wolves, trees, grass, fish, alga, elephant, stones);
             gameScreen.setEngine(engine);
+
+            // --- TÍCH HỢP DASHBOARD AN TOÀN TRÊN LUỒNG UI ---
+            SwingUtilities.invokeLater(() -> {
+                DashboardModel model = new DashboardModel(engine.getEnvironment());
+                this.dashboard = new DashboardPanel(model); 
+                
+                // Truyền dashboard vào engine để engine gọi repaint() trong gameLoop
+                engine.setDashboard(this.dashboard);
+                
+                new DashboardController(this.dashboard, frame);
+
+                // Add vào gameScreen và đảm bảo nó nằm trên cùng
+                gameScreen.setLayout(null); 
+                gameScreen.add(this.dashboard);
+                gameScreen.setComponentZOrder(this.dashboard, 0); 
+                this.dashboard.setVisible(false);
+            });
+
             engine.gameLoop();
         }).start();
     }
@@ -105,6 +127,12 @@ public class Main {
     private void stopEngine() {
         if (engine != null) {
             engine.stopEngine();
+            // --- XỬ LÝ DỌN DẸP DASHBOARD CŨ ---
+            // Nếu không remove, mỗi lần start lại game sẽ sinh ra các layer bảng bị lỗi
+            if (this.dashboard != null) {
+                gameScreen.remove(this.dashboard);
+                this.dashboard = null;
+            }
             engine = null;
             gameScreen.setEngine(null);
         }
