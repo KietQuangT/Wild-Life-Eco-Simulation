@@ -286,9 +286,9 @@ public class BasicRenderer extends JPanel implements IRenderer {
                 if (e instanceof Herbivore) {
                     g2.fillOval(ex - r, ey - r, e.getSize(), e.getSize());
                 } 
-                else if (e instanceof Carnivore) {
-                    g2.fillRect(ex - r, ey - r, e.getSize(), e.getSize());
-                } 
+               else if (e instanceof Carnivore) {
+                    g2.fillOval(ex - r, ey - r, e.getSize(), e.getSize());
+                }
                 // === THÊM QUẢ TÁO VÀO ĐÂY (PHẢI NẰM TRƯỚC PLANT) ===
              // === VẼ QUẢ TÁO ===
                 else if (e instanceof Apple) {
