@@ -6,9 +6,11 @@ import java.awt.Font;
 import java.awt.GradientPaint;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
+import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.util.HashMap;
+
 import javax.imageio.ImageIO;
 
 import Entity.Entity;
@@ -29,6 +31,10 @@ import Environment.Environment;
 import Environment.Map;
 
 public class StatPanel {
+	private int deleteBtnX;
+	private int deleteBtnY;
+	private int deleteBtnW;
+	private int deleteBtnH;
     public static final int SIDEBAR_WIDTH = 240;
 
     private static final Color BG_PANEL     = new Color(25, 28, 35, 245);
@@ -98,7 +104,8 @@ public class StatPanel {
     }
 
     public void draw(Graphics2D g2, Entity selectedEntity, int panelWidth, int panelHeight, Environment env) {
-        if (selectedEntity == null || !selectedEntity.isAlive()) return;
+    	
+    	if (selectedEntity == null || !selectedEntity.isAlive()) return;
 
         int x0 = panelWidth - SIDEBAR_WIDTH;
         int pad = 20;
@@ -121,10 +128,37 @@ public class StatPanel {
 
         if (selectedEntity instanceof Animal) {
             Animal a = (Animal) selectedEntity;
+
             y = drawSurvivalCard(g2, a, x0 + pad, y, contentW);
-            y += 14;
-            drawStrategyCard(g2, a, x0 + pad, y, contentW);
+            y += 20;
+
+            y = drawStrategyCard(g2, a, x0 + pad, y, contentW);
+            y += 20;
+
+            y = drawReproductionCard(g2, a, x0 + pad, y, contentW);
         }
+        
+        // Nút xóa entity
+        deleteBtnW = contentW;
+        deleteBtnH = 35;
+        deleteBtnX = x0 + pad;
+        deleteBtnY = y + 20;
+
+        g2.setColor(new Color(180, 50, 50));
+        g2.fillRoundRect(
+                deleteBtnX,
+                deleteBtnY,
+                deleteBtnW,
+                deleteBtnH,
+                10,
+                10);
+
+        g2.setColor(Color.WHITE);
+        g2.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        g2.drawString(
+                "DELETE ENTITY",
+                deleteBtnX + 35,
+                deleteBtnY + 22);
 
         g2.setFont(new Font("Segoe UI", Font.BOLD, 12));
         g2.setColor(new Color(255, 71, 87, 180));
@@ -276,5 +310,60 @@ public class StatPanel {
             g2.setColor(new Color(255, 255, 255, 45));
             g2.fillRect(barX, barY, filled, 2);
         }
+    }
+    private int drawReproductionCard(Graphics2D g2, Animal a, int x, int y, int w) {
+        int cardH = 70;
+
+        g2.setColor(CARD_BG);
+        g2.fillRoundRect(x, y, w, cardH, 15, 15);
+
+        // Tiêu đề
+        g2.setFont(new Font("Segoe UI", Font.BOLD, 11));
+        g2.setColor(TEXT_SUB);
+        g2.drawString("REPRODUCTION", x + 15, y + 22);
+
+        // Icon ADN
+        g2.setFont(new Font("Segoe UI Emoji", Font.PLAIN, 14));
+        g2.setColor(Color.WHITE);
+        g2.drawString("🧬", x + 15, y + 46);
+
+        // Trạng thái sinh sản
+        g2.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+
+        if (a.hasBredThisSeason()) {
+            g2.setColor(new Color(46, 213, 115));
+            g2.drawString("Bred This Season: YES", x + 40, y + 45);
+        } else {
+            g2.setColor(TEXT_MAIN);
+            g2.drawString("Bred This Season: NO", x + 40, y + 45);
+        }
+
+        // Đang sinh con
+        if (a.isBirthing()) {
+            g2.setColor(new Color(255, 200, 50));
+            g2.drawString("Status: Giving Birth...", x + 40, y + 62);
+        }
+
+        return y + cardH;
+    }
+    public boolean handleMouseClick(MouseEvent e, Entity selectedEntity) {
+
+        if (selectedEntity == null || !selectedEntity.isAlive()) {
+            return false;
+        }
+
+        int mx = e.getX();
+        int my = e.getY();
+
+        if (mx >= deleteBtnX &&
+            mx <= deleteBtnX + deleteBtnW &&
+            my >= deleteBtnY &&
+            my <= deleteBtnY + deleteBtnH) {
+
+            selectedEntity.setAlive(false);
+            return true;
+        }
+
+        return false;
     }
 }

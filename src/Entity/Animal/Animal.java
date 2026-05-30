@@ -2,6 +2,8 @@ package Entity.Animal;
 
 import java.util.List;
 
+import Event.EventManager;
+import Event.EventType;
 import Entity.Entity;
 import Entity.Animal.Carnivore.Wolf;
 import Entity.Animal.Herbivore.Elephant;
@@ -20,7 +22,7 @@ import Vector2D.Vector2D;
 public abstract class Animal extends Entity {
 	protected boolean hasBredThisSeason = false;
     protected double buffForest;
-    protected int hp;
+    protected int hp=100;
     protected double hunger;
     protected double maxHunger=100;
     protected double thirst;
@@ -50,6 +52,10 @@ public abstract class Animal extends Entity {
      */
     public void setHasBredThisSeason(boolean hasBred) {
         this.hasBredThisSeason = hasBred;
+    }
+    // thêm mới để hiển thị
+    public boolean hasBredThisSeason() {
+        return hasBredThisSeason;
     }
     public boolean canTraverseWater() {
         return false;
@@ -387,6 +393,27 @@ public abstract class Animal extends Entity {
                 }
             }
         }
+    }
+    // đẻ con cho mọi loài
+    protected void onBirth(Animal baby) {
+        EventManager.addEvent(
+            EventType.BIRTH,
+            this.getClass().getSimpleName()
+            + " gave birth to "
+            + baby.getClass().getSimpleName()
+            + " at ("
+            + (int)baby.getX() + ", "
+            + (int)baby.getY() + ")"
+        );
+    }
+    protected void onDrink() {
+        EventManager.addEvent(
+            EventType.DRINK, 
+            this.getClass().getSimpleName()
+            + " is drinking water at ("
+            + (int)this.getX() + ", "
+            + (int)this.getY() + ")"
+        );
     }
     
 }

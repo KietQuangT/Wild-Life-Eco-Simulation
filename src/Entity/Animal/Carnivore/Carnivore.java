@@ -1,5 +1,6 @@
 package Entity.Animal.Carnivore;
-
+import Event.EventManager;
+import Event.EventType;
 import java.util.List;
 
 import Entity.Entity;
@@ -42,19 +43,29 @@ public abstract class Carnivore extends Animal {
         }
         return false;
     }
-
+// thêm code thông báo sự kiện ăn 
     @Override
     public void finishEating() {
-        if (targetFood != null && targetFood.isAlive() && this.isCloseEnoughToEat(targetFood)) {
-            this.hunger += 50; // Ăn 1 miếng hồi 50 đói
-            
-            // Khóa max 100 để không bị lố
-            if (this.hunger > this.maxHunger) {
-                this.hunger = this.maxHunger;
-            }
-            
+
+        if (targetFood != null &&
+            targetFood.isAlive() &&
+            this.isCloseEnoughToEat(targetFood)) {
+
+            this.hunger += 50;
+
+            EventManager.addEvent(
+                EventType.EAT,
+                this.getClass().getSimpleName()
+                + " ate "
+                + targetFood.getClass().getSimpleName()
+                + " at ("
+                + (int)this.getX() + ", "
+                + (int)this.getY() + ")"
+            );
+
             targetFood.setAlive(false);
         }
+
         this.targetFood = null;
     }
 
@@ -66,6 +77,7 @@ public abstract class Carnivore extends Animal {
             this.scaredCooldown--;
         } else if (this.thirst >= this.maxThirst) {
             this.thirst = this.maxThirst;
+            onDrink();
             if (this.currentStrategy instanceof FindWaterStrategy) {
                 this.setDrinking(false);
                 this.setCurrentStrategy(null); 

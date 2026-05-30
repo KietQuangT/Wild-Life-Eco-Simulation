@@ -138,6 +138,20 @@ public class BasicRenderer extends JPanel implements IRenderer {
         this.addMouseListener(new MouseAdapter() {
             @Override
             public void mousePressed(MouseEvent e) {
+            	
+            	if (SwingUtilities.isLeftMouseButton(e)
+            	        && sidebarVisible
+            	        && selectedEntity != null) {
+
+            	    if (statPanel.handleMouseClick(e, selectedEntity)) {
+
+            	        selectedEntity = null;
+            	        sidebarVisible = false;
+
+            	        repaint();
+            	        return;
+            	    }
+            	}
                 if (SwingUtilities.isLeftMouseButton(e)) {
                     panDragStart = e.getPoint();
                     isDragging = false;

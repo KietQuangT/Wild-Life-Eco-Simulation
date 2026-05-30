@@ -11,6 +11,10 @@ import UIandRender.Card.BasicRenderer;
 import UIandRender.Card.GraphicRenderer;
 import UIandRender.Card.Menu;
 import UIandRender.Card.Setup;
+import UIandRenderer.Event.DashboardController;
+// Import các class mới thuộc package UIandRenderer.Event
+import UIandRenderer.Event.DashboardModel;
+import UIandRenderer.Event.DashboardPanel;
 
 public class Main {
 
@@ -26,6 +30,9 @@ public class Main {
     private GraphicRenderer graphicRenderer;
     
     private SimulationEngine engine;
+    
+    // Khai báo biến global để quản lý Dashboard
+    private DashboardPanel dashboard; 
 
     public Main(int width, int height) {
         frame = new JFrame("Hệ Sinh Thái Hoang Dã");
@@ -113,16 +120,28 @@ public class Main {
         final int winW = screenSize.width;
         final int winH = screenSize.height;
 
-        System.out.println("Bắt đầu Game với Map hệ thống: " + winW + "x" + winH);
-
         new Thread(() -> {
-            // Nhét basicRenderer vào Engine lúc mới tạo
             engine = new SimulationEngine(basicRenderer, winW, winH, forest, lake, rabbits, wolves, trees, grass, fish, alga, elephant, stones);
-            
-            // Cập nhật tham chiếu engine cho cả 2 UI
+         // Cập nhật tham chiếu engine cho cả 2 UI
             basicRenderer.setEngine(engine);
             graphicRenderer.setEngine(engine);
-            
+            // --- TÍCH HỢP DASHBOARD AN TOÀN TRÊN LUỒNG UI ---
+            // --- TÍCH HỢP DASHBOARD AN TOÀN TRÊN LUỒNG UI ---
+            SwingUtilities.invokeLater(() -> {
+                DashboardModel model = new DashboardModel(engine.getEnvironment());
+                this.dashboard = new DashboardPanel(model);
+                
+                // Truyền dashboard vào engine
+                engine.setDashboard(this.dashboard);
+                
+                new DashboardController(this.dashboard, frame);
+
+                // MẸO PRO: Add thẳng vào LayeredPane của JFrame ở Layer 100
+                // Dashboard sẽ luôn lơ lửng trên cùng, không bị màn hình game nào đè lên!
+                frame.getLayeredPane().add(this.dashboard, Integer.valueOf(100));
+                this.dashboard.setVisible(false);
+            });
+
             engine.gameLoop();
         }).start();
     }
@@ -133,6 +152,15 @@ public class Main {
             engine = null;
             basicRenderer.setEngine(null);
             graphicRenderer.setEngine(null);
+            
+            // --- XỬ LÝ DỌN DẸP DASHBOARD CŨ ---
+            if (this.dashboard != null) {
+                // Xóa khỏi LayeredPane của Frame
+                frame.getLayeredPane().remove(this.dashboard);
+                this.dashboard = null;
+                // Cập nhật lại giao diện để dọn sạch rác
+                frame.repaint();
+            }
         }
     }
 
