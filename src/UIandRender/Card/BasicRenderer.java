@@ -74,7 +74,11 @@ public class BasicRenderer extends JPanel implements IRenderer {
     // --- Spawn Toolbar ---
     private SpawnToolbar spawnToolbar;
     private SimulationEngine engine;
+ // Thêm dòng này ngay dưới các biến onPause, onResume...
+    private Runnable onSwitchRenderer;
 
+    // Thêm hàm Setter để bên ngoài truyền lệnh vào
+    public void setOnSwitchRenderer(Runnable action) { this.onSwitchRenderer = action; }
     public BasicRenderer() {
         this.setLayout(null);
 
@@ -88,19 +92,26 @@ public class BasicRenderer extends JPanel implements IRenderer {
         btnGear.addActionListener(e -> showPauseMenu());
         this.add(btnGear);
 
-        // Nút Zoom In (+) - Tọa độ X là 70
-        btnZoomIn = makeZoomButton("+", 70, 10);
+     // Khoảng cách chuẩn
+        int startX = 10;
+        int btnSize = 50;
+        int gap = 8;
+        // Nút Zoom In (+)
+        startX += btnSize + gap; // X = 68
+        btnZoomIn = makeToolbarButton("+", startX, 10);
         btnZoomIn.addActionListener(e -> smartZoom(ZoomCamera.ZOOM_STEP));
         this.add(btnZoomIn);
 
-        // Nút Zoom Out (−) - Dịch về X: 120 (Ngay cạnh nút + vì đã xóa nút mắt lỗi font)
-        btnZoomOut = makeZoomButton("−", 120, 10); 
+        // Nút Zoom Out (−)
+        startX += btnSize + gap; // X = 126
+        btnZoomOut = makeToolbarButton("−", startX, 10); 
         btnZoomOut.addActionListener(e -> smartZoom(1.0 / ZoomCamera.ZOOM_STEP));
         this.add(btnZoomOut);
 
         // --- Spawn Toolbar (mầm cây + đá) ---
+        startX += btnSize + gap; // X = 184
         spawnToolbar = new SpawnToolbar();
-        spawnToolbar.setBounds(180, 8, 116, 50);
+        spawnToolbar.setBounds(startX, 10, 108, 50); // Căn chuẩn Y = 10 và chiều rộng = 108
         spawnToolbar.setOnModeChanged(mode -> {
             setCursor(mode != Mode.NONE
                     ? Cursor.getPredefinedCursor(Cursor.CROSSHAIR_CURSOR)
@@ -108,7 +119,14 @@ public class BasicRenderer extends JPanel implements IRenderer {
             repaint();
         });
         this.add(spawnToolbar);
-
+     // 5. THÊM NÚT ĐỔI RENDERER (🎨)
+        startX += 108 + gap; // X = 300
+        JButton btnSwitch = makeToolbarButton("🎨", startX, 10);
+        btnSwitch.setToolTipText("Chuyển sang Graphic Renderer");
+        btnSwitch.addActionListener(e -> {
+            if (onSwitchRenderer != null) onSwitchRenderer.run();
+        });
+        this.add(btnSwitch);
         // Zoom bằng con lăn chuột
         this.addMouseWheelListener(e -> {
             double factor = (e.getWheelRotation() < 0) ? ZoomCamera.ZOOM_STEP : 1.0 / ZoomCamera.ZOOM_STEP;
@@ -413,18 +431,46 @@ public class BasicRenderer extends JPanel implements IRenderer {
         g2.drawString(seasonStr, xUI, yUI + 2);
     }
 
-    private JButton makeZoomButton(String text, int x, int y) {
-        JButton btn = new JButton(text);
-        btn.setFont(new Font("Arial", Font.BOLD, 20));
-        btn.setBounds(x, y, 44, 44);
+ // Hàm tạo nút bấm dùng chung cho Menu, Zoom In, Zoom Out
+    // Đảm bảo 100% giống thiết kế của SpawnToolbar
+    private JButton makeToolbarButton(String text, int x, int y) {
+        JButton btn = new JButton(text) {
+            @Override
+            protected void paintComponent(Graphics g) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+
+                if (getModel().isPressed()) g2.setColor(new Color(70, 75, 85));
+                else g2.setColor(new Color(50, 55, 65));
+                
+                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 10, 10);
+
+                g2.setColor(new Color(90, 95, 110));
+                g2.setStroke(new BasicStroke(1.4f));
+                g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 10, 10);
+
+                g2.setColor(Color.WHITE);
+                g2.setFont(getFont());
+                java.awt.FontMetrics fm = g2.getFontMetrics();
+                int textX = (getWidth() - fm.stringWidth(text)) / 2;
+                int textY = (getHeight() - fm.getHeight()) / 2 + fm.getAscent();
+                
+                if (text.equals("\u2261")) textY -= 2; // Chỉnh tâm chữ Menu
+                
+                g2.drawString(text, textX, textY);
+                g2.dispose();
+            }
+        };
+
+        // Dùng font Segoe UI Emoji để vẽ được icon bảng màu 🎨
+        btn.setFont(new Font("Segoe UI Emoji", Font.BOLD, 22)); 
+        btn.setBounds(x, y, 50, 50);
         btn.setFocusPainted(false);
-        btn.setForeground(Color.WHITE);
-        btn.setBackground(new Color(50, 55, 65));
-        btn.setBorder(BorderFactory.createLineBorder(new Color(90, 95, 110), 1));
+        btn.setContentAreaFilled(false);
+        btn.setBorderPainted(false);
         btn.setCursor(new Cursor(Cursor.HAND_CURSOR));
         return btn;
     }
-
     private void smartZoom(double factor) {
         if (selectedEntity != null && selectedEntity.isAlive()) {
             double screenX = selectedEntity.getX() * camera.getZoomScale() + camera.getPanX();

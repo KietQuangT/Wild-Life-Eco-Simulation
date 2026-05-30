@@ -29,6 +29,9 @@ public class SimulationEngine {
     public void setPaused(boolean paused) {
         this.isPaused = paused;
     }
+    public void setRenderer(IRenderer newRenderer) {
+        this.renderer = newRenderer;
+    }
 
     public SimulationEngine(IRenderer currentRenderer,int Weight,int Height, double forestRatio, double lakeRatio, int numRabbits,
             int numWolves, int numTrees, int numGrass, int numFish, int numAlga, int numElephants,int numStones) {

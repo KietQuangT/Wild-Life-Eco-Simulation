@@ -8,12 +8,12 @@ public class Apple extends Entity {
 
     public Apple(double x, double y, Environment env) {
         super(x, y, env);
-        this.size = 9; // Kích thước táo nhỏ
-        this.color = new Color(220, 20, 60); // Màu đỏ Crimson cho đẹp mắt
+        this.size = 9;
+        this.color = new Color(220, 20, 60);
     }
 
     @Override
     public void update(Environment env) {
-        // Táo rụng dưới gốc cây, nằm im không làm gì cả
+        if (!isAlive()) return;
     }
 }

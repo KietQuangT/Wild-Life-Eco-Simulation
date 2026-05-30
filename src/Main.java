@@ -8,6 +8,7 @@ import javax.swing.SwingUtilities;
 
 import SimulationEngine.SimulationEngine;
 import UIandRender.Card.BasicRenderer;
+import UIandRender.Card.GraphicRenderer;
 import UIandRender.Card.Menu;
 import UIandRender.Card.Setup;
 
@@ -18,39 +19,44 @@ public class Main {
     private CardLayout cardLayout;
 
     private Menu menuScreen;
-    private BasicRenderer gameScreen;
     private Setup setupScreen;
+    
+    // Khai báo cả 2 loại Renderer
+    private BasicRenderer basicRenderer;
+    private GraphicRenderer graphicRenderer;
+    
     private SimulationEngine engine;
 
     public Main(int width, int height) {
         frame = new JFrame("Hệ Sinh Thái Hoang Dã");
         frame.setUndecorated(true); 
-        
-        // 2. PHÓNG TO KÍN MÀN HÌNH
         frame.setExtendedState(JFrame.MAXIMIZED_BOTH);
-        
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         frame.setLocationRelativeTo(null);
-        
-        // Cho phép phóng to tối đa cửa sổ khi khởi chạy
-        frame.setExtendedState(JFrame.MAXIMIZED_BOTH);
 
         cardLayout = new CardLayout();
         cardPanel = new JPanel(cardLayout);
 
         menuScreen = new Menu();
-        gameScreen = new BasicRenderer();
         setupScreen = new Setup();
+        
+        // Khởi tạo 2 màn hình render
+        basicRenderer = new BasicRenderer();
+        graphicRenderer = new GraphicRenderer();
 
+        // Thêm các thẻ vào CardLayout
         cardPanel.add(menuScreen, "MENU");
-        cardPanel.add(gameScreen, "GAME");
         cardPanel.add(setupScreen, "SETUP");
+        cardPanel.add(basicRenderer, "GAME_BASIC");
+        cardPanel.add(graphicRenderer, "GAME_GRAPHIC");
+        
         frame.add(cardPanel);
 
-        // Sự kiện chuyển từ Menu sang Setup
+        // --- CÁC SỰ KIỆN MENU ---
         menuScreen.getStartButton().addActionListener(e -> cardLayout.show(cardPanel, "SETUP"));
+        menuScreen.getExitButton().addActionListener(e -> System.exit(0));
+        setupScreen.getReturnButton().addActionListener(e -> cardLayout.show(cardPanel, "MENU"));
 
-        // Sự kiện khi nhấn Enter từ màn hình Setup
         setupScreen.getEnterButton().addActionListener(e -> {
             double forest = setupScreen.getForestRatio();
             double lake = setupScreen.getLakeRatio();
@@ -58,46 +64,65 @@ public class Main {
             int wolves = setupScreen.getWolfCount();
             int trees = setupScreen.getTreeCount();
             int grass = setupScreen.getGlassCount();
-            int fish=setupScreen.getFishCount();
-            int alga=setupScreen.getAlgaCount();
-            int elephant=setupScreen.getElephantCount();
-            int stones=setupScreen.getStoneCount();
-            startGame(forest, lake, rabbits, wolves, trees, grass,fish,alga,elephant,stones);
+            int fish = setupScreen.getFishCount();
+            int alga = setupScreen.getAlgaCount();
+            int elephant = setupScreen.getElephantCount();
+            int stones = setupScreen.getStoneCount();
+            startGame(forest, lake, rabbits, wolves, trees, grass, fish, alga, elephant, stones);
         });
 
-        setupScreen.getReturnButton().addActionListener(e -> cardLayout.show(cardPanel, "MENU"));
-        menuScreen.getExitButton().addActionListener(e -> System.exit(0));
-
-        gameScreen.setOnReturnToMenu(() -> {
+        // --- CÁC SỰ KIỆN CỦA GAME (Gắn cho cả 2 Renderer) ---
+        Runnable onPause = () -> { if (engine != null) engine.setPaused(true); };
+        Runnable onResume = () -> { if (engine != null) engine.setPaused(false); };
+        Runnable onReturnToMenu = () -> {
             cardLayout.show(cardPanel, "MENU");
             stopEngine();
+        };
+
+        basicRenderer.setPauseCallbacks(onPause, onResume);
+        graphicRenderer.setPauseCallbacks(onPause, onResume);
+        
+        basicRenderer.setOnReturnToMenu(onReturnToMenu);
+        graphicRenderer.setOnReturnToMenu(onReturnToMenu);
+
+        // ==========================================
+        // SỰ KIỆN ĐỔI GIAO DIỆN KHI BẤM NÚT 🎨
+        // ==========================================
+        basicRenderer.setOnSwitchRenderer(() -> {
+            cardLayout.show(cardPanel, "GAME_GRAPHIC"); // Lật sang Graphic
+            if (engine != null) engine.setRenderer(graphicRenderer); // Báo Engine vẽ lên Graphic
         });
 
+        graphicRenderer.setOnSwitchRenderer(() -> {
+            cardLayout.show(cardPanel, "GAME_BASIC"); // Lật sang Basic
+            if (engine != null) engine.setRenderer(basicRenderer); // Báo Engine vẽ lên Basic
+        });
+
+        // Khởi động vào thẳng Menu
         cardLayout.show(cardPanel, "MENU");
         frame.setVisible(true);
-
-        // Callback cho việc tạm dừng game
-        gameScreen.setPauseCallbacks(
-            () -> { if (engine != null) engine.setPaused(true); },
-            () -> { if (engine != null) engine.setPaused(false); }
-        );
     }
 
-    private void startGame(double forest, double lake, int rabbits, int wolves, int trees, int grass,int fish,int alga, int elephant,int stones) {
+    private void startGame(double forest, double lake, int rabbits, int wolves, int trees, int grass, int fish, int alga, int elephant, int stones) {
         stopEngine();
-        cardLayout.show(cardPanel, "GAME");
+        
+        // Mặc định chạy Basic Renderer trước
+        cardLayout.show(cardPanel, "GAME_BASIC");
 
-        // ĐỌC KÍCH THƯỚC MÀN HÌNH HỆ THỐNG (Window Screen Size)
         Dimension screenSize = Toolkit.getDefaultToolkit().getScreenSize();
         final int winW = screenSize.width;
         final int winH = screenSize.height;
 
         System.out.println("Bắt đầu Game với Map hệ thống: " + winW + "x" + winH);
 
-        // Khởi tạo luồng Engine mới
         new Thread(() -> {
-            engine = new SimulationEngine(gameScreen, winW, winH, forest, lake, rabbits, wolves, trees, grass, fish,alga, elephant,stones);
-            gameScreen.setEngine(engine);
+            // Nhét basicRenderer vào Engine lúc mới tạo
+            engine = new SimulationEngine(basicRenderer, winW, winH, forest, lake, rabbits, wolves, trees, grass, fish, alga, elephant, stones);
+            
+            // Cập nhật tham chiếu engine cho cả 2 UI
+            basicRenderer.setEngine(engine);
+            graphicRenderer.setEngine(engine);
+            
             engine.gameLoop();
         }).start();
     }
@@ -106,7 +131,8 @@ public class Main {
         if (engine != null) {
             engine.stopEngine();
             engine = null;
-            gameScreen.setEngine(null);
+            basicRenderer.setEngine(null);
+            graphicRenderer.setEngine(null);
         }
     }
 
