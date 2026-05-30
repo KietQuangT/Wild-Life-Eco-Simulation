@@ -9,7 +9,6 @@ public class ZoomCamera {
     private double panX = 0.0;
     private double panY = 0.0;
     
-    // Đã xóa ZOOM_MIN tĩnh, chỉ giữ lại Max và Step
     public static final double ZOOM_MAX = 5.0;
     public static final double ZOOM_STEP = 1.3;
 
@@ -21,19 +20,14 @@ public class ZoomCamera {
     public void zoomAt(double sx, double sy, double factor, Environment env, int viewW, int viewH, boolean sidebarVisible) {
         if (env == null) return;
 
-        // --- BẮT ĐẦU TÍNH TOÁN ZOOM MIN ĐỘNG KHÔNG LỘ VIỀN ---
-        int sidebarWidth = sidebarVisible ? StatPanel.SIDEBAR_WIDTH : 0;
-        int viewWidth = viewW - sidebarWidth;
-
-        // Tính tỷ lệ thu nhỏ tối đa cho cả chiều ngang và chiều dọc
-        double minZoomX = (double) viewWidth / env.getWidth();
+        // --- FIX LỖI ZOOM MIN ĐỘNG ---
+        // Bỏ việc trừ sidebarWidth đi. Bắt buộc Map phải luôn bao trùm 100% Window (viewW)
+        double minZoomX = (double) viewW / env.getWidth();
         double minZoomY = (double) viewH / env.getHeight();
         
-        // Lấy giá trị MAX giữa 2 chiều để đảm bảo map luôn phủ kín toàn bộ màn hình (không bao giờ hở viền xám)
         double dynamicZoomMin = Math.max(minZoomX, minZoomY);
         // ------------------------------------------------------
 
-        // Áp dụng giới hạn: Nằm trong khoảng [dynamicZoomMin ... ZOOM_MAX]
         double newScale = zoomScale * factor;
         newScale = Math.max(dynamicZoomMin, Math.min(ZOOM_MAX, newScale));
 
@@ -60,19 +54,20 @@ public class ZoomCamera {
         
         double mapW = env.getWidth() * zoomScale;
         double mapH = env.getHeight() * zoomScale;
-        int sidebarWidth = sidebarVisible ? StatPanel.SIDEBAR_WIDTH : 0;
-        int viewWidth = viewW - sidebarWidth;
 
-        // Xử lý trục X (Chiều ngang)
-        if (mapW <= viewWidth) {
-            panX = (viewWidth - mapW) / 2.0; 
+        // --- FIX LỖI KÉO MAP BỊ LỘ VIỀN TRẮNG ---
+        // Giới hạn kéo luôn luôn là viền mép phải của ứng dụng (viewW), Sidebar chỉ là lớp đè lên!
+        
+        // Trục X
+        if (mapW <= viewW) {
+            panX = (viewW - mapW) / 2.0; 
         } else {
-            double minPanX = viewWidth - mapW;
+            double minPanX = viewW - mapW;
             double maxPanX = 0;
             panX = Math.min(maxPanX, Math.max(minPanX, panX));
         }
 
-        // Xử lý trục Y (Chiều dọc)
+        // Trục Y
         if (mapH <= viewH) {
             panY = (viewH - mapH) / 2.0; 
         } else {

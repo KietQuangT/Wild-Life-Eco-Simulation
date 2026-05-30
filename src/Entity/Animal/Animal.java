@@ -355,7 +355,7 @@ public abstract class Animal extends Entity {
                 if (this instanceof Rabbit && other instanceof Wolf) continue;
                 if (this instanceof Elephant && other instanceof Wolf) continue;
                 if (this instanceof Wolf && other instanceof Elephant) continue;
-                if (this.getClass()==other.getClass()) continue;
+                if (this.getClass()==	other.getClass()) continue;
             }
 
             double dx = this.x - other.getX();
