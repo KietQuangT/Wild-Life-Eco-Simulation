@@ -5,47 +5,25 @@ import Environment.Environment;
 import Vector2D.Vector2D;
 
 public class FindFoodStrategy implements SurvivalStrategy {
+    private static final int MAX_RANDOM_ATTEMPTS = 18;
+    private static final int BAD_DIRECTION_MEMORY_FRAMES = 180;
+    private static final double DIRECTION_REJECTION_DOT = 0.75;
 
     private Vector2D targetWaypoint = null;
     private int waypointTimer = 0;
+    private Vector2D badDirection = null;
+    private int badDirectionTimer = 0;
+    private int failedMoves = 0;
 
     @Override
     public void executeAction(Animal animal, Environment env) {
         Vector2D myPos = new Vector2D(animal.getX(), animal.getY());
+        tickBadDirectionMemory();
 
         // 1. TẠO MỤC TIÊU DÒ ĐƯỜNG (WAYPOINT)
         if (targetWaypoint == null || myPos.subtract(targetWaypoint).length() < 50 || waypointTimer <= 0) {
-            
-            // --- THÊM VÒNG LẶP KIỂM TRA NƯỚC Ở ĐÂY ---
-            int maxAttempts = 15; // Thử random tối đa 15 lần
-            boolean foundSafeSpot = false;
-
-            for (int i = 0; i < maxAttempts; i++) {
-                double randX = Math.random() * env.getWidth();
-                double randY = Math.random() * env.getHeight();
-                
-                // Kiểm tra xem tọa độ này có phải là đất liền không
-                boolean isLand = env.isTerrestrialTerrainAt(randX, randY);
-                
-                // Chấp nhận nếu tọa độ là đất liền, HOẶC nếu con vật này biết bơi
-                if (isLand || animal.canTraverseWater()) {
-                    targetWaypoint = new Vector2D(randX, randY);
-                    waypointTimer = 300; 
-                    foundSafeSpot = true;
-                    break; // Tìm được chỗ ngon rồi thì thoát vòng lặp sớm!
-                }
-            }
-
-            // (Safety Fallback) Nếu cực kỳ xui xẻo, random 15 lần đều rớt xuống hồ
-            // Cho nó nhích bừa một đoạn ngắn xung quanh nó để chống kẹt
-            if (!foundSafeSpot) {
-                targetWaypoint = new Vector2D(
-                    myPos.x + (Math.random() - 0.5) * 100, 
-                    myPos.y + (Math.random() - 0.5) * 100
-                );
-                waypointTimer = 60; // Set timer ngắn lại để mau tìm điểm mới
-            }
-            // ------------------------------------------
+            targetWaypoint = pickSafeWaypoint(animal, env, myPos);
+            waypointTimer = 300;
         }
         waypointTimer--;
 
@@ -59,9 +37,110 @@ public class FindFoodStrategy implements SurvivalStrategy {
         // 4. DI CHUYỂN
         boolean success = animal.move(finalDir.x * animal.getSpeed(), finalDir.y * animal.getSpeed());
 
-        // CHỐT KẸT: Nếu đập mặt vào hồ hoặc tường mà không lách được, lập tức bỏ waypoint này để random chỗ khác!
-        if (!success) {
-            targetWaypoint = null; 
+        boolean nearEdge = isNearMapEdge(animal, env);
+
+        if (!success || nearEdge) {
+            failedMoves++;
+
+            if (!success) {
+                rememberBadDirection(finalDir);
+            } else if (isHeadingTowardEdge(animal, env, finalDir)) {
+                rememberBadDirection(finalDir);
+            }
+
+            if (failedMoves >= 2 || nearEdge) {
+                targetWaypoint = pickSafeWaypoint(animal, env, myPos);
+                waypointTimer = 180;
+                failedMoves = 0;
+            }
+        } else {
+            failedMoves = 0;
         }
+    }
+
+    private Vector2D pickSafeWaypoint(Animal animal, Environment env, Vector2D myPos) {
+        double margin = Math.max(64.0, animal.getSize() * 4.0);
+        double minX = margin;
+        double maxX = Math.max(minX + 1, env.getWidth() - margin);
+        double minY = margin;
+        double maxY = Math.max(minY + 1, env.getHeight() - margin);
+
+        for (int i = 0; i < MAX_RANDOM_ATTEMPTS; i++) {
+            double randX = minX + Math.random() * Math.max(1.0, maxX - minX);
+            double randY = minY + Math.random() * Math.max(1.0, maxY - minY);
+            if (!animal.canTraverseWater() && !env.isTerrestrialTerrainAt(randX, randY)) {
+                continue;
+            }
+
+            Vector2D candidate = new Vector2D(randX, randY);
+            Vector2D candidateDir = candidate.subtract(myPos);
+            if (candidateDir.length() < 1e-6 || isBadDirection(candidateDir.normalize())) {
+                continue;
+            }
+            return candidate;
+        }
+
+        Vector2D fallback = new Vector2D(env.getWidth() / 2.0, env.getHeight() / 2.0).subtract(myPos);
+        if (fallback.length() > 1e-6) {
+            Vector2D dir = fallback.normalize();
+            double step = Math.min(140.0, Math.max(80.0, animal.getVision()));
+            return new Vector2D(
+                    clamp(myPos.x + dir.x * step, margin, env.getWidth() - margin),
+                    clamp(myPos.y + dir.y * step, margin, env.getHeight() - margin));
+        }
+
+        return new Vector2D(
+                clamp(env.getWidth() / 2.0, margin, env.getWidth() - margin),
+                clamp(env.getHeight() / 2.0, margin, env.getHeight() - margin));
+    }
+
+    private void rememberBadDirection(Vector2D direction) {
+        if (direction.length() <= 1e-6) {
+            return;
+        }
+        badDirection = direction.normalize();
+        badDirectionTimer = BAD_DIRECTION_MEMORY_FRAMES;
+    }
+
+    private void tickBadDirectionMemory() {
+        if (badDirectionTimer > 0) {
+            badDirectionTimer--;
+            if (badDirectionTimer == 0) {
+                badDirection = null;
+            }
+        }
+    }
+
+    private boolean isBadDirection(Vector2D candidateDirection) {
+        if (badDirection == null || candidateDirection.length() <= 1e-6) {
+            return false;
+        }
+        double dot = badDirection.x * candidateDirection.x + badDirection.y * candidateDirection.y;
+        return dot >= DIRECTION_REJECTION_DOT;
+    }
+
+    private boolean isNearMapEdge(Animal animal, Environment env) {
+        double margin = Math.max(36.0, animal.getSize() * 2.5);
+        return animal.getX() <= margin
+                || animal.getX() >= env.getWidth() - margin
+                || animal.getY() <= margin
+                || animal.getY() >= env.getHeight() - margin;
+    }
+
+    private boolean isHeadingTowardEdge(Animal animal, Environment env, Vector2D direction) {
+        Vector2D inward = new Vector2D(env.getWidth() / 2.0 - animal.getX(), env.getHeight() / 2.0 - animal.getY());
+        if (inward.length() <= 1e-6 || direction.length() <= 1e-6) {
+            return false;
+        }
+        Vector2D inwardNorm = inward.normalize();
+        Vector2D dirNorm = direction.normalize();
+        double dot = inwardNorm.x * dirNorm.x + inwardNorm.y * dirNorm.y;
+        return dot < -0.2;
+    }
+
+    private double clamp(double value, double min, double max) {
+        if (value < min) return min;
+        if (value > max) return max;
+        return value;
     }
 }

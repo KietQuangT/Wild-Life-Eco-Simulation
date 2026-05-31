@@ -7,6 +7,8 @@ import java.util.Random;
 import Entity.Animal.Animal;
 
 public class PassiveStrategy implements SurvivalStrategy {
+    private static final int BAD_DIRECTION_MEMORY_FRAMES = 120;
+    private static final double DIRECTION_REJECTION_DOT = 0.7;
 
     private final Random random = new Random();
 
@@ -14,12 +16,15 @@ public class PassiveStrategy implements SurvivalStrategy {
     private double currentAngle = 0; // Thêm biến lưu góc để xoay mượt hơn
     private int framesRemaining = 0;
     private boolean isResting = false; // Đánh dấu xem nó đang nghỉ hay đang đi
+    private Vector2D badDirection = null;
+    private int badDirectionTimer = 0;
 
     @Override
     public void executeAction(Animal animal, Environment env) {
         if (animal.isEatingInProgress()) {
             return;
         }
+        tickBadDirectionMemory();
 
         // 1. CẬP NHẬT TRẠNG THÁI (Đứng im nghỉ ngơi HOẶC Bắt đầu đi dạo)
         if (framesRemaining <= 0) {
@@ -34,7 +39,7 @@ public class PassiveStrategy implements SurvivalStrategy {
                 
                 // Khởi tạo hướng đi ngẫu nhiên lúc ban đầu
                 if (currentDirection.x == 0 && currentDirection.y == 0) {
-                    currentAngle = Math.random() * 2 * Math.PI;
+                    currentAngle = chooseSafeAngle(animal, env);
                 }
                 framesRemaining = random.nextInt(60) + 60; // Đi quãng dài hơn (60-120 frames)
             }
@@ -78,11 +83,12 @@ public class PassiveStrategy implements SurvivalStrategy {
                     currentDirection.x * animal.getSpeed(),
                     currentDirection.y * animal.getSpeed());
 
+            boolean nearEdge = isNearMapEdge(animal, env);
+
             // -- Xử lý đụng tường (Map bounds) --
-            if (!success) {
-                // Nếu đi thất bại, thay vì random mù quáng (có thể làm nó đâm tường tiếp),
-                // Ép nó quay ngoắt 180 độ (Math.PI) cộng thêm một chút lệch ngẫu nhiên.
-                currentAngle += Math.PI + (Math.random() - 0.5); 
+            if (!success || nearEdge) {
+                rememberBadDirection(currentDirection);
+                currentAngle = chooseSafeAngle(animal, env);
                 framesRemaining = 0; // Tính toán lại ngay ở frame tiếp theo
             } else {
                 framesRemaining--; // Chỉ trừ frame khi đi thành công
@@ -104,5 +110,62 @@ public class PassiveStrategy implements SurvivalStrategy {
             return target.normalize();
         }
         return blended.normalize();
+    }
+
+    private double chooseSafeAngle(Animal animal, Environment env) {
+        Vector2D centerBias = new Vector2D(env.getWidth() / 2.0 - animal.getX(), env.getHeight() / 2.0 - animal.getY());
+        Vector2D centerDir = centerBias.length() > 1e-6 ? centerBias.normalize() : new Vector2D(1, 0);
+
+        for (int i = 0; i < 12; i++) {
+            double angle = Math.random() * 2 * Math.PI;
+            Vector2D candidate = new Vector2D(Math.cos(angle), Math.sin(angle));
+            if (isBadDirection(candidate)) {
+                continue;
+            }
+            double dot = candidate.x * centerDir.x + candidate.y * centerDir.y;
+            if (isNearMapEdge(animal, env)) {
+                if (dot > -0.15) {
+                    return angle;
+                }
+            } else if (dot > -0.65) {
+                return angle;
+            }
+        }
+
+        return Math.atan2(centerDir.y, centerDir.x) + (Math.random() - 0.5) * 0.5;
+    }
+
+    private void rememberBadDirection(Vector2D direction) {
+        if (direction.length() <= 1e-6) {
+            return;
+        }
+        badDirection = direction.normalize();
+        badDirectionTimer = BAD_DIRECTION_MEMORY_FRAMES;
+    }
+
+    private void tickBadDirectionMemory() {
+        if (badDirectionTimer > 0) {
+            badDirectionTimer--;
+            if (badDirectionTimer == 0) {
+                badDirection = null;
+            }
+        }
+    }
+
+    private boolean isBadDirection(Vector2D candidate) {
+        if (badDirection == null || candidate.length() <= 1e-6) {
+            return false;
+        }
+        Vector2D norm = candidate.normalize();
+        double dot = norm.x * badDirection.x + norm.y * badDirection.y;
+        return dot >= DIRECTION_REJECTION_DOT;
+    }
+
+    private boolean isNearMapEdge(Animal animal, Environment env) {
+        double margin = Math.max(34.0, animal.getSize() * 2.2);
+        return animal.getX() <= margin
+                || animal.getX() >= env.getWidth() - margin
+                || animal.getY() <= margin
+                || animal.getY() >= env.getHeight() - margin;
     }
 }

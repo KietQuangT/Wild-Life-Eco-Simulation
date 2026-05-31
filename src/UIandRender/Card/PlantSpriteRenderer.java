@@ -12,9 +12,16 @@ import Entity.Plant.MatureTree;
 import Entity.Plant.Plant;
 import Entity.Plant.SeedlingTree;
 import Entity.Plant.Tree;
+import Entity.Plant.YoungTree;
 import Environment.Environment;
 
 public class PlantSpriteRenderer extends AbstractSpriteSheetRenderer implements EntityVisualRenderer {
+    private static final SpriteSpec SEEDLING_TREE_SPEC = SpriteSpec.manual("treespritesheet.png",
+            rect(289, 251, 306, 184));
+
+    private static final SpriteSpec YOUNG_TREE_SPEC = SpriteSpec.manual("treespritesheet.png",
+            rect(606, 187, 307, 250));
+
     @Override
     public boolean supports(Entity entity) {
         return entity instanceof Plant;
@@ -67,7 +74,8 @@ public class PlantSpriteRenderer extends AbstractSpriteSheetRenderer implements 
 
     private int getVisualLongSide(Plant plant) {
         if (plant instanceof MatureTree) return 88;
-        if (plant instanceof SeedlingTree) return 20;
+        if (plant instanceof YoungTree) return 48;
+        if (plant instanceof SeedlingTree) return 28;
         if (plant instanceof Stone) return Math.max(34, plant.getSize());
         if (plant instanceof Alga) return 20;
         if (plant instanceof Grass) return 15;
@@ -86,14 +94,16 @@ public class PlantSpriteRenderer extends AbstractSpriteSheetRenderer implements 
 
     private SpriteSpec getSpriteSpec(Plant plant, Environment env) {
         if (plant instanceof MatureTree) {
-            return SpriteSpec.manual("tree.png",
-                    rect(0, 250, 430, 500),
-                    rect(500, 250, 430, 500),
-                    rect(1030, 250, 430, 500),
-                    rect(1530, 250, 390, 500));
+            boolean breedingSeason = env != null
+                    && env.getClock() != null
+                    && env.getClock().isBreedingSeason();
+            return SpriteSpec.auto(breedingSeason ? "treerainseason.png" : "treedryseason.png");
         }
         if (plant instanceof SeedlingTree) {
-            return SpriteSpec.auto("grass.png");
+            return SEEDLING_TREE_SPEC;
+        }
+        if (plant instanceof YoungTree) {
+            return YOUNG_TREE_SPEC;
         }
         if (plant instanceof Stone) {
             return SpriteSpec.auto("rock.png");
@@ -115,9 +125,22 @@ public class PlantSpriteRenderer extends AbstractSpriteSheetRenderer implements 
 
     private int getFrameIndex(Plant plant, int frameCount) {
         if (plant instanceof MatureTree) {
-            int appleCount = Math.max(0, Math.min(3, ((Tree) plant).getAppleCount()));
-            int frameIndex = 3 - appleCount;
-            return Math.min(frameIndex, frameCount - 1);
+            Tree tree = (Tree) plant;
+            int appleCount = tree.getAppleCount();
+            if (frameCount >= 4) {
+                int clamped = Math.max(0, Math.min(3, appleCount));
+                return Math.min(3 - clamped, frameCount - 1);
+            }
+            int clamped = Math.max(0, Math.min(2, appleCount));
+            return Math.min(2 - clamped, frameCount - 1);
+        }
+
+        if (plant instanceof SeedlingTree) {
+            return 0;
+        }
+
+        if (plant instanceof YoungTree) {
+            return 0;
         }
 
         int hash = 17;
@@ -128,11 +151,20 @@ public class PlantSpriteRenderer extends AbstractSpriteSheetRenderer implements 
     }
 
     private boolean isBottomAnchored(Plant plant) {
-        return plant instanceof MatureTree;
+        return plant instanceof Tree;
     }
 
     private double getPlantGroundY(Plant plant) {
-        return plant.getY() + Math.max(8, plant.getSize() * 0.55);
+        if (plant instanceof MatureTree) {
+            return plant.getY() + 20;
+        }
+        if (plant instanceof YoungTree) {
+            return plant.getY() + 10;
+        }
+        if (plant instanceof SeedlingTree) {
+            return plant.getY() + 6;
+        }
+        return plant.getY() + Math.max(6, plant.getSize() * 0.45);
     }
 
     private void drawFallback(Graphics2D g2, Plant plant) {

@@ -38,6 +38,11 @@ public abstract class Animal extends Entity {
     protected Entity targetFood = null;
     protected boolean isGrabbed = false;
     protected double reproductionRate = 0.5;
+    private static final long EDGE_DWELL_MS = 900;
+    private static final long EDGE_RECOVERY_MS = 1200;
+    private long edgeContactStartedAtMs = -1L;
+    private long edgeRecoveryUntilMs = 0L;
+    private boolean edgeRecoveryActive = false;
     /** Lực steering từ hồ: nhân thêm so với đóng góp tránh cây (cùng radar). Giá trị 2 = mạnh gấp đôi phần nước thuần so với một cây tương đương. */
 
     private static final double LAKE_STEERING_MULTIPLIER = 1.0;
@@ -171,28 +176,13 @@ public abstract class Animal extends Entity {
 
     public boolean move(double dx, double dy) {
         if (dx == 0 && dy == 0) return true;
-        
-        // 1. Thử đi thẳng theo hướng chéo ban đầu (Ưu tiên cao nhất)
+
         if (tryMoveTo(this.x + dx, this.y + dy)) {
             return true;
         }
 
-        // 2. BỊ KẸT -> BẮT ĐẦU CƠ CHẾ TRƯỢT (SLIDING)
-        boolean moved = false;
-        
-        // Thử tách riêng trục X để trượt ngang
-        if (dx != 0 && tryMoveTo(this.x + dx, this.y)) {
-            moved = true;
-        }
-        
-        // BỎ CHỮ "else" Ở ĐÂY!
-        // Nếu X đi được (hoặc kẹt), vẫn tiếp tục thử trượt trên trục Y
-        // Điều này giúp thú không bị mất tốc độ khi đang lết dọc theo vật cản
-        if (dy != 0 && tryMoveTo(this.x, this.y + dy)) {
-            moved = true;
-        }
-
-        return moved;
+        boolean tryXFirst = Math.abs(dx) >= Math.abs(dy);
+        return trySlideMove(dx, dy, tryXFirst) || trySlideMove(dx, dy, !tryXFirst);
     }
  // Thêm hàm trừu tượng này vào Animal.java
     protected abstract void reproduce(Environment env);
@@ -297,6 +287,7 @@ public abstract class Animal extends Entity {
         }
 
         if (currentStrategy != null) currentStrategy.executeAction(this, env);
+        applyEdgeRecovery(env);
         this.resolvePhysicalOverlaps();
         double half = size / 2.0;
         if (this.getX() < half) this.x = half;
@@ -386,7 +377,96 @@ public abstract class Animal extends Entity {
         }
     }
     // đẻ con cho mọi loài
-    protected void onBirth(Animal baby) {
+    
+    private boolean trySlideMove(double dx, double dy, boolean tryXFirst) {
+        boolean moved = false;
+
+        if (tryXFirst) {
+            if (dx != 0 && tryMoveTo(this.x + dx, this.y)) {
+                moved = true;
+            }
+            if (dy != 0 && tryMoveTo(this.x, this.y + dy)) {
+                moved = true;
+            }
+        } else {
+            if (dy != 0 && tryMoveTo(this.x, this.y + dy)) {
+                moved = true;
+            }
+            if (dx != 0 && tryMoveTo(this.x + dx, this.y)) {
+                moved = true;
+            }
+        }
+
+        return moved;
+    }
+    private void applyEdgeRecovery(Environment env) {
+        if (env == null || this.isDrinking || this.eatingTimer > 0 || this.birthingTimer > 0) {
+            resetEdgeRecovery();
+            return;
+        }
+
+        long now = System.currentTimeMillis();
+        double hardMargin = Math.max(10.0, this.size * 0.9);
+        double triggerMargin = Math.max(26.0, this.size * 1.8);
+        double releaseMargin = Math.max(42.0, this.size * 2.8);
+
+        Vector2D hardInward = getEdgeRecoveryDirection(env, hardMargin);
+        Vector2D triggerInward = getEdgeRecoveryDirection(env, triggerMargin);
+        Vector2D releaseInward = getEdgeRecoveryDirection(env, releaseMargin);
+
+        if (!edgeRecoveryActive) {
+            if (hardInward.length() > 0) {
+                edgeRecoveryActive = true;
+                edgeRecoveryUntilMs = now + EDGE_RECOVERY_MS;
+            } else if (triggerInward.length() == 0) {
+                resetEdgeRecovery();
+                return;
+            } else if (edgeContactStartedAtMs < 0L) {
+                edgeContactStartedAtMs = now;
+            } else if (now - edgeContactStartedAtMs < EDGE_DWELL_MS) {
+                return;
+            } else {
+                edgeRecoveryActive = true;
+                edgeRecoveryUntilMs = now + EDGE_RECOVERY_MS;
+            }
+        } else if (releaseInward.length() == 0 && now >= edgeRecoveryUntilMs) {
+            resetEdgeRecovery();
+            return;
+        }
+
+        Vector2D recoverySource = hardInward.length() > 0
+                ? hardInward
+                : (releaseInward.length() > 0 ? releaseInward : triggerInward);
+        if (recoverySource.length() == 0) {
+            return;
+        }
+
+        Vector2D recoveryDir = recoverySource.normalize();
+        double edgeDepth = Math.min(1.0, recoverySource.length());
+        double recoverySpeed = Math.max(this.getSpeed() * (0.85 + 0.4 * edgeDepth), 1.0);
+        boolean moved = this.move(recoveryDir.x * recoverySpeed, recoveryDir.y * recoverySpeed);
+        if (!moved && now >= edgeRecoveryUntilMs) {
+            edgeRecoveryUntilMs = now + 300;
+        }
+    }
+
+    private Vector2D getEdgeRecoveryDirection(Environment env, double margin) {
+        double left = Math.max(0.0, margin - this.x);
+        double right = Math.max(0.0, this.x - (env.getWidth() - margin));
+        double top = Math.max(0.0, margin - this.y);
+        double bottom = Math.max(0.0, this.y - (env.getHeight() - margin));
+
+        double steerX = (left / margin) - (right / margin);
+        double steerY = (top / margin) - (bottom / margin);
+        return new Vector2D(steerX, steerY);
+    }
+
+    private void resetEdgeRecovery() {
+        edgeContactStartedAtMs = -1L;
+        edgeRecoveryUntilMs = 0L;
+        edgeRecoveryActive = false;
+    }
+protected void onBirth(Animal baby) {
         EventManager.addEvent(
             EventType.BIRTH,
             this.getClass().getSimpleName()
@@ -408,3 +488,4 @@ public abstract class Animal extends Entity {
     }
     
 }
+
