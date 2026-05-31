@@ -27,6 +27,16 @@ public abstract class Tree extends Plant {
 		return true;
 	}
 
+    public int getAppleCount() {
+        int count = 0;
+        for (Apple apple : apples) {
+            if (apple.isAlive()) {
+                count++;
+            }
+        }
+        return count;
+    }
+
 	@Override
 	public void update(Environment env) {
 		if (!isAlive()) return;

@@ -8,8 +8,8 @@ import Environment.Environment;
 
 public class SeedlingTree extends Tree {
 	private static final int SEEDLING_SIZE = 8;
-	private static final int MIN_GROWTH_DELAY_MS = 2 * 60 * 1000;
-	private static final int MAX_GROWTH_DELAY_MS = 3 * 60 * 1000;
+	private static final int MIN_GROWTH_DELAY_MS = 45 * 1000;
+	private static final int MAX_GROWTH_DELAY_MS = 75 * 1000;
 
 	private final long spawnedAtMs;
 	private final int growthDelayMs;
@@ -33,21 +33,26 @@ public class SeedlingTree extends Tree {
 		long elapsed = System.currentTimeMillis() - this.spawnedAtMs;
 		if (elapsed < this.growthDelayMs) return;
 		
-		if (!canGrowToMatureTree(env)) return;
+		if (!canGrowToYoungTree(env)) return;
 
-		env.spawnEntity(new MatureTree(this.x, this.y, env));
+		env.spawnEntity(new YoungTree(this.x, this.y, env));
 		this.setAlive(false);
 	}
 
-	private boolean canGrowToMatureTree(Environment env) {
-		double matureRadius = Tree.MATURE_SIZE / 2.0;
+	public double getGrowthProgress() {
+		long elapsed = System.currentTimeMillis() - this.spawnedAtMs;
+		return Math.max(0.0, Math.min(1.0, elapsed / (double) this.growthDelayMs));
+	}
+
+	private boolean canGrowToYoungTree(Environment env) {
+		double youngRadius = 12 / 2.0;
 		for (Entity e : env.getEntities()) {
 			if (e == this || !e.isAlive() || !(e instanceof Animal)) continue;
 
 			double dx = this.x - e.getX();
 			double dy = this.y - e.getY();
 			double distance = Math.hypot(dx, dy);
-			double minimumSafeDistance = matureRadius + (e.getSize() / 2.0);
+			double minimumSafeDistance = youngRadius + (e.getSize() / 2.0);
 			if (distance < minimumSafeDistance) {
 				return false;
 			}
