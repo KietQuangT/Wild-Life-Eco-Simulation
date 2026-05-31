@@ -81,9 +81,9 @@ public class GraphicRenderer extends JPanel implements IRenderer {
     private java.awt.image.BufferedImage texturedMap = null; // Bản đồ sau khi đã lót gạch
     private static final int TILE_SIZE = 16; // Kích thước 1 ô gạch (Bá	c có thể chỉnh 32 hoặc 64 tùy ý)
     
-    private java.awt.image.BufferedImage[] forestTiles = new java.awt.image.BufferedImage[2];
-    private java.awt.image.BufferedImage[] landTiles = new java.awt.image.BufferedImage[5];
-    private java.awt.image.BufferedImage[] waterTiles = new java.awt.image.BufferedImage[1];
+    private java.awt.image.BufferedImage[] forestTiles = new java.awt.image.BufferedImage[6];
+    private java.awt.image.BufferedImage[] landTiles = new java.awt.image.BufferedImage[6];
+    private java.awt.image.BufferedImage[] waterTiles = new java.awt.image.BufferedImage[4];
     public void setOnSwitchRenderer(Runnable action) { 
         this.onSwitchRenderer = action; 
     }
@@ -717,7 +717,6 @@ public class GraphicRenderer extends JPanel implements IRenderer {
         texturedMap = new java.awt.image.BufferedImage(w, h, java.awt.image.BufferedImage.TYPE_INT_ARGB);
         Graphics2D g2 = texturedMap.createGraphics();
 
-        // 2 Vòng lặp phải cộng ĐÚNG biến TILE_SIZE, không được cộng số khác
         for (int y = 0; y < h; y += TILE_SIZE) {
             for (int x = 0; x < w; x += TILE_SIZE) { 
                 
@@ -727,39 +726,35 @@ public class GraphicRenderer extends JPanel implements IRenderer {
 
                 java.awt.image.BufferedImage selectedTile = null;
                 
-                if (c.getBlue() > c.getGreen() && c.getBlue() > 150) {
-                   // int randIdx = (int) (Math.random() * waterTiles.length);
-                    selectedTile = waterTiles[0];
-                	} else if (c.getGreen() > c.getBlue() && c.getGreen() < 120) {
-                    
-                    // --- BỎ ĐOẠN RANDOM CŨ NÀY ĐI ---
-                    // int randIdx = (int) (Math.random() * forestTiles.length);
-                    // selectedTile = forestTiles[randIdx];
-
-                    // --- THAY BẰNG ĐOẠN CHIA TỈ LỆ NÀY 👇 ---
-                    double roll = Math.random(); // Quay xổ số từ 0.0 đến 1.0
-                    
-                    if (roll < 0.10) {
-                        // 10% tỉ lệ rơi vào mảng số 1 (chính là FOREST2.png)
-                        // Bổ sung check an toàn nhỡ mảng thiếu ảnh
-                        if (forestTiles.length > 1) {
-                            selectedTile = forestTiles[1]; 
-                        } else {
-                            selectedTile = forestTiles[0];
-                        }
+                // 1. Nhận diện NƯỚC
+                if (c.getBlue() > c.getGreen() && c.getBlue() > c.getRed()) {
+                    // Ép tỷ lệ: 80% ra water3.png (index 2)
+                    if (Math.random() < 0.8) {
+                        selectedTile = waterTiles[2];
                     } else {
-                        // 90% còn lại lấy mảng số 0 (FOREST1.png)
-                        selectedTile = forestTiles[0];
+                        // 20% còn lại random các tile nước khác cho có gợn sóng
+                        int randIdx = (int) (Math.random() * waterTiles.length);
+                        selectedTile = waterTiles[randIdx];
                     }
-                    
-                } else {
+                } 
+                // 2. Nhận diện RỪNG (Vùng màu XANH ĐẬM)
+                else if (c.getGreen() < 160) {
+                    // Ép tỷ lệ: 80% ra forest3.png (index 2)
+                    if (Math.random() < 0.8) {
+                        selectedTile = forestTiles[2]; 
+                    } else {
+                        // 20% còn lại random cỏ rêu lốm đốm
+                        int randIdx = (int) (Math.random() * forestTiles.length);
+                        selectedTile = forestTiles[randIdx];
+                    }
+                } 
+                // 3. Nhận diện ĐẤT (Vùng màu XANH NHẠT)
+                else {
                     int randIdx = (int) (Math.random() * landTiles.length);
                     selectedTile = landTiles[randIdx];
                 }
 
                 if (selectedTile != null) {
-                    // ÉP CỨNG WIDTH VÀ HEIGHT BẰNG TILE_SIZE
-                    // Bác kiểm tra kỹ dòng này xem trước đó có lỡ gõ TILE_SIZE/2 không nhé!
                     g2.drawImage(selectedTile, x, y, TILE_SIZE, TILE_SIZE, null);
                 } else {
                     g2.setColor(c);
