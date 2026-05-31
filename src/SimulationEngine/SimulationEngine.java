@@ -70,7 +70,26 @@ public class SimulationEngine {
 
                 list.removeIf(e -> !e.isAlive());
 
-                // ... (Logic cỏ mọc) ...
+             // ==========================================
+                // LOGIC CỎ MỌC TỪ TỪ (RANDOM 5 - 8 GIÂY)
+                // ==========================================
+                int currentGlassCount = 0;
+                // Bây giờ trong list chỉ còn toàn những cây cỏ ĐANG SỐNG
+                for (Entity e : list) {
+                    if (e instanceof Grass) {
+                        currentGlassCount++;
+                    }
+                }
+
+                if (currentGlassCount < targetGrassCount) {
+                    grassRespawnTimerMs += 30;
+
+                    if (grassRespawnTimerMs >= nextGrassRespawnDelayMs) {
+                        spawnRandom(1, (x, y) -> new Grass(x, y, env), true);
+                        grassRespawnTimerMs = 0;
+                        nextGrassRespawnDelayMs = 2000 + (int) (Math.random() * 2000);
+                    }
+                }
             }
 
             // 2. LUÔN LUÔN VẼ

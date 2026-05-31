@@ -353,16 +353,7 @@ public abstract class Animal extends Entity {
             boolean isSolidObstacle = (other instanceof Stone) || ((other instanceof Tree) && ((Tree) other).isSolidObstacle());
 
             // Chỉ xử lý xô đẩy Động vật, Cây và Đá
-            if (!isAnimal && !isSolidObstacle) continue;
-
-            // Bỏ qua thiên địch (Cho phép cắn nhau)
-            if (isAnimal) {
-                if (this instanceof Wolf && other instanceof Rabbit) continue;
-                if (this instanceof Rabbit && other instanceof Wolf) continue;
-                if (this instanceof Elephant && other instanceof Wolf) continue;
-                if (this instanceof Wolf && other instanceof Elephant) continue;
-                if (this.getClass()==	other.getClass()) continue;
-            }
+            if (!isAnimal && !isSolidObstacle) continue;	
 
             double dx = this.x - other.getX();
             double dy = this.y - other.getY();
