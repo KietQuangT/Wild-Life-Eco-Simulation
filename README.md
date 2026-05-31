@@ -52,7 +52,7 @@ Quan trọng:
 ### Build sạch và chạy
 
 ```powershell
-cd E:\code\Wild-Life-Eco-Simulation
+cd <duong-dan-repo-cua-ban>
 
 Remove-Item -Recurse -Force out\classes -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force -Path out\classes | Out-Null
@@ -66,9 +66,15 @@ java -cp "out\classes;src" Main
 ### Nếu chỉ muốn build lại nhanh
 
 ```powershell
-cd E:\code\Wild-Life-Eco-Simulation
+cd <duong-dan-repo-cua-ban>
 $sources = Get-ChildItem -Recurse -Filter *.java src | ForEach-Object { $_.FullName }
 javac -encoding UTF-8 -d out\classes $sources
+```
+
+Ví dụ:
+
+```powershell
+cd D:\Wild-Life-Eco-Simulation
 ```
 
 ## 4. Chạy bằng VS Code
@@ -77,7 +83,7 @@ javac -encoding UTF-8 -d out\classes $sources
 
 1. Mở folder repo:
    - `File > Open Folder...`
-   - chọn `E:\code\Wild-Life-Eco-Simulation`
+   - chọn thư mục repo bạn vừa clone về
 2. Cài extension:
    - `Extension Pack for Java`
 3. Đảm bảo VS Code nhận đúng JDK
@@ -89,7 +95,7 @@ javac -encoding UTF-8 -d out\classes $sources
 
 - Main class: `Main`
 - Working directory: root repo
-  - `E:\code\Wild-Life-Eco-Simulation`
+  - thư mục repo bạn vừa clone về
 
 Nếu VS Code chạy sai working directory, ảnh trong `src/images` có thể không load đúng.
 
@@ -111,7 +117,7 @@ java -cp "out\classes;src" Main
 
 1. `Open`
 2. chọn folder:
-   - `E:\code\Wild-Life-Eco-Simulation`
+   - thư mục repo bạn vừa clone về
 3. Chọn JDK 17+
 
 ### Tạo Run Configuration
@@ -125,7 +131,7 @@ java -cp "out\classes;src" Main
 - Main class: `Main`
 - Use classpath of module: module Java chính của project
 - Working directory:
-  - `E:\code\Wild-Life-Eco-Simulation`
+  - thư mục repo bạn vừa clone về
 
 ### Nếu IntelliJ chưa nhận source
 
@@ -145,7 +151,7 @@ Kiểm tra lại:
 
 1. `File > Open Projects from File System...`
 2. chọn folder:
-   - `E:\code\Wild-Life-Eco-Simulation`
+   - thư mục repo bạn vừa clone về
 3. Chọn JDK đúng
 
 ### Run
@@ -165,7 +171,7 @@ Kiểm tra:
 
 - Main class: `Main`
 - Working directory:
-  - `E:\code\Wild-Life-Eco-Simulation`
+  - thư mục repo bạn vừa clone về
 
 ## 7. Những thay đổi chính trên nhánh `feature/animation`
 
