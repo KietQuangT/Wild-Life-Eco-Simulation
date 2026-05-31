@@ -81,9 +81,9 @@ public class GraphicRenderer extends JPanel implements IRenderer {
     private java.awt.image.BufferedImage texturedMap = null; // Bản đồ sau khi đã lót gạch
     private static final int TILE_SIZE = 16; // Kích thước 1 ô gạch (Bá	c có thể chỉnh 32 hoặc 64 tùy ý)
     
-    private java.awt.image.BufferedImage[] forestTiles = new java.awt.image.BufferedImage[3];
-    private java.awt.image.BufferedImage[] landTiles = new java.awt.image.BufferedImage[6];
-    private java.awt.image.BufferedImage[] waterTiles = new java.awt.image.BufferedImage[6];
+    private java.awt.image.BufferedImage[] forestTiles = new java.awt.image.BufferedImage[2];
+    private java.awt.image.BufferedImage[] landTiles = new java.awt.image.BufferedImage[5];
+    private java.awt.image.BufferedImage[] waterTiles = new java.awt.image.BufferedImage[1];
     public void setOnSwitchRenderer(Runnable action) { 
         this.onSwitchRenderer = action; 
     }
@@ -452,8 +452,17 @@ public class GraphicRenderer extends JPanel implements IRenderer {
         int ex = (int) Math.round(animal.getX());
         int ey = (int) Math.round(animal.getY());
         int visualRadius = getEntityVisualRadius(animal);
-        g2.setFont(new Font("Segoe UI Emoji", Font.PLAIN, 16));
-        g2.drawString("\uD83D\uDC96", ex - 8, ey - visualRadius - 10);
+        
+        g2.setFont(new Font("Segoe UI Emoji", Font.BOLD, 16));
+        g2.setColor(new Color(255, 105, 180)); 
+        
+        String text = "+1 \uD83D\uDC96"; 
+        
+        java.awt.FontMetrics fm = g2.getFontMetrics();
+        int textWidth = fm.stringWidth(text);
+        
+        // CHỖ NÀY ĐÂY: Thay - 10 thành - 30 (hoặc - 40) để đẩy nó lên cao hẳn trên đầu
+        g2.drawString(text, ex - (textWidth / 2), ey - visualRadius - 30);
     }
 
     private void handleSpawnClick(int screenX, int screenY) {
@@ -719,11 +728,30 @@ public class GraphicRenderer extends JPanel implements IRenderer {
                 java.awt.image.BufferedImage selectedTile = null;
                 
                 if (c.getBlue() > c.getGreen() && c.getBlue() > 150) {
-                    int randIdx = (int) (Math.random() * waterTiles.length);
-                    selectedTile = waterTiles[randIdx];
-                } else if (c.getGreen() > c.getBlue() && c.getGreen() < 120) {
-                    int randIdx = (int) (Math.random() * forestTiles.length);
-                    selectedTile = forestTiles[randIdx];
+                   // int randIdx = (int) (Math.random() * waterTiles.length);
+                    selectedTile = waterTiles[0];
+                	} else if (c.getGreen() > c.getBlue() && c.getGreen() < 120) {
+                    
+                    // --- BỎ ĐOẠN RANDOM CŨ NÀY ĐI ---
+                    // int randIdx = (int) (Math.random() * forestTiles.length);
+                    // selectedTile = forestTiles[randIdx];
+
+                    // --- THAY BẰNG ĐOẠN CHIA TỈ LỆ NÀY 👇 ---
+                    double roll = Math.random(); // Quay xổ số từ 0.0 đến 1.0
+                    
+                    if (roll < 0.10) {
+                        // 10% tỉ lệ rơi vào mảng số 1 (chính là FOREST2.png)
+                        // Bổ sung check an toàn nhỡ mảng thiếu ảnh
+                        if (forestTiles.length > 1) {
+                            selectedTile = forestTiles[1]; 
+                        } else {
+                            selectedTile = forestTiles[0];
+                        }
+                    } else {
+                        // 90% còn lại lấy mảng số 0 (FOREST1.png)
+                        selectedTile = forestTiles[0];
+                    }
+                    
                 } else {
                     int randIdx = (int) (Math.random() * landTiles.length);
                     selectedTile = landTiles[randIdx];

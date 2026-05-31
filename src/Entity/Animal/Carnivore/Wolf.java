@@ -18,7 +18,7 @@ public class Wolf extends Carnivore{
 		this.thirst=100;
 		this.hunger=100;
 		this.size=22;
-		this.reproductionRate=0.2;
+		this.reproductionRate=0.17;
 		this.color=Color.RED;
 		this.vision=150;
 		this.setCurrentStrategy(new PassiveStrategy());
