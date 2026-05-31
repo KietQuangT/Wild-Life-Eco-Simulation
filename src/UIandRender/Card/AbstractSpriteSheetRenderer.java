@@ -49,7 +49,7 @@ abstract class AbstractSpriteSheetRenderer {
 
         List<SpriteFrame> frames = spec.manualFrames == null
                 ? extractAutoFrames(image)
-                : extractManualFrames(image, spec.manualFrames);
+                : extractManualFrames(image, spec.manualFrames, spec.trimManualFrames);
 
         if (spec.firstFrameOnly && !frames.isEmpty()) {
             frames = Collections.singletonList(frames.get(0));
@@ -65,17 +65,22 @@ abstract class AbstractSpriteSheetRenderer {
     }
 
     protected void drawFrameCentered(Graphics2D g2, double centerX, double centerY, int drawLongSide, SpriteFrame frame) {
+        drawFrameCentered(g2, centerX, centerY, drawLongSide, frame, false);
+    }
+
+    protected void drawFrameCentered(Graphics2D g2, double centerX, double centerY, int drawLongSide, SpriteFrame frame,
+                                     boolean flipHorizontal) {
         DrawDimensions dimensions = computeDrawDimensions(drawLongSide, frame);
         int drawX = (int) Math.round(centerX - dimensions.drawWidth / 2.0);
         int drawY = (int) Math.round(centerY - dimensions.drawHeight / 2.0);
-        drawFrameAt(g2, drawX, drawY, dimensions, frame);
+        drawFrameAt(g2, drawX, drawY, dimensions, frame, flipHorizontal);
     }
 
     protected void drawFrameBottomCentered(Graphics2D g2, double centerX, double bottomY, int drawLongSide, SpriteFrame frame) {
         DrawDimensions dimensions = computeDrawDimensions(drawLongSide, frame);
         int drawX = (int) Math.round(centerX - dimensions.drawWidth / 2.0);
         int drawY = (int) Math.round(bottomY - dimensions.drawHeight);
-        drawFrameAt(g2, drawX, drawY, dimensions, frame);
+        drawFrameAt(g2, drawX, drawY, dimensions, frame, false);
     }
 
     private DrawDimensions computeDrawDimensions(int drawLongSide, SpriteFrame frame) {
@@ -91,15 +96,23 @@ abstract class AbstractSpriteSheetRenderer {
         return new DrawDimensions(drawWidth, drawHeight);
     }
 
-    private void drawFrameAt(Graphics2D g2, int drawX, int drawY, DrawDimensions dimensions, SpriteFrame frame) {
+    private void drawFrameAt(Graphics2D g2, int drawX, int drawY, DrawDimensions dimensions, SpriteFrame frame,
+                             boolean flipHorizontal) {
         Graphics2D spriteGraphics = (Graphics2D) g2.create();
         try {
             spriteGraphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
                     RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
-            spriteGraphics.drawImage(frame.image,
-                    drawX, drawY, drawX + dimensions.drawWidth, drawY + dimensions.drawHeight,
-                    0, 0, frame.width, frame.height,
-                    null);
+            if (flipHorizontal) {
+                spriteGraphics.drawImage(frame.image,
+                        drawX + dimensions.drawWidth, drawY, drawX, drawY + dimensions.drawHeight,
+                        0, 0, frame.width, frame.height,
+                        null);
+            } else {
+                spriteGraphics.drawImage(frame.image,
+                        drawX, drawY, drawX + dimensions.drawWidth, drawY + dimensions.drawHeight,
+                        0, 0, frame.width, frame.height,
+                        null);
+            }
         } finally {
             spriteGraphics.dispose();
         }
@@ -133,14 +146,17 @@ abstract class AbstractSpriteSheetRenderer {
         }
     }
 
-    private List<SpriteFrame> extractManualFrames(BufferedImage image, List<Rectangle> rectangles) {
+    private List<SpriteFrame> extractManualFrames(BufferedImage image, List<Rectangle> rectangles,
+                                                  boolean trimTransparentBounds) {
         List<SpriteFrame> frames = new ArrayList<>();
         for (Rectangle rectangle : rectangles) {
             Rectangle bounded = rectangle.intersection(new Rectangle(0, 0, image.getWidth(), image.getHeight()));
             if (bounded.width <= 0 || bounded.height <= 0) {
                 continue;
             }
-            SpriteFrame frame = cropTransparentBounds(image, bounded);
+            SpriteFrame frame = trimTransparentBounds
+                    ? cropTransparentBounds(image, bounded)
+                    : new SpriteFrame(image.getSubimage(bounded.x, bounded.y, bounded.width, bounded.height));
             if (frame != null) {
                 frames.add(frame);
             }
@@ -287,30 +303,42 @@ abstract class AbstractSpriteSheetRenderer {
         private final String fileName;
         private final boolean firstFrameOnly;
         private final List<Rectangle> manualFrames;
+        private final boolean trimManualFrames;
 
-        private SpriteSpec(String fileName, boolean firstFrameOnly, List<Rectangle> manualFrames) {
+        private SpriteSpec(String fileName, boolean firstFrameOnly, List<Rectangle> manualFrames,
+                           boolean trimManualFrames) {
             this.fileName = fileName;
             this.firstFrameOnly = firstFrameOnly;
             this.manualFrames = manualFrames;
+            this.trimManualFrames = trimManualFrames;
         }
 
         protected static SpriteSpec auto(String fileName) {
-            return new SpriteSpec(fileName, false, null);
+            return new SpriteSpec(fileName, false, null, true);
         }
 
         protected static SpriteSpec auto(String fileName, boolean firstFrameOnly) {
-            return new SpriteSpec(fileName, firstFrameOnly, null);
+            return new SpriteSpec(fileName, firstFrameOnly, null, true);
         }
 
         protected static SpriteSpec manual(String fileName, Rectangle... rectangles) {
+            return manual(fileName, true, rectangles);
+        }
+
+        protected static SpriteSpec fixed(String fileName, Rectangle... rectangles) {
+            return manual(fileName, false, rectangles);
+        }
+
+        private static SpriteSpec manual(String fileName, boolean trimManualFrames, Rectangle... rectangles) {
             List<Rectangle> manualFrames = new ArrayList<>();
             Collections.addAll(manualFrames, rectangles);
-            return new SpriteSpec(fileName, false, manualFrames);
+            return new SpriteSpec(fileName, false, manualFrames, trimManualFrames);
         }
 
         private String getCacheKey() {
             StringBuilder builder = new StringBuilder(fileName)
                     .append("|first=").append(firstFrameOnly)
+                    .append("|trim=").append(trimManualFrames)
                     .append("|manual=");
             if (manualFrames != null) {
                 for (Rectangle rectangle : manualFrames) {

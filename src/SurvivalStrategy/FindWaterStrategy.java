@@ -13,6 +13,7 @@ public class FindWaterStrategy implements SurvivalStrategy {
     // --- THÊM 2 BIẾN NÀY ĐỂ MƯỢT HÓA ĐỘ NHIỄU ---
     private Vector2D currentNoise = new Vector2D(0, 0);
     private int noiseTimer = 0;
+    private Vector2D currentMoveDir = new Vector2D(0, 0);
 
     @Override
     public void executeAction(Animal animal, Environment env) {
@@ -35,12 +36,12 @@ public class FindWaterStrategy implements SurvivalStrategy {
             // --- SỬA Ở ĐÂY: Dùng Timer để giữ nguyên hướng lách trong 15 frame ---
             if (noiseTimer <= 0) {
                 currentNoise = new Vector2D(Math.random() - 0.5, Math.random() - 0.5).normalize();
-                noiseTimer = 15; // Giữ hướng nhiễu trong 1/4 giây (ở mức 60 FPS)
+                noiseTimer = 45; // Giữ hướng nhiễu lâu hơn để đi mềm hơn
             } else {
                 noiseTimer--;
             }
             
-            moveDir = exactDir.multiply(0.8).add(currentNoise.multiply(0.2)).normalize();
+            moveDir = exactDir.multiply(0.92).add(currentNoise.multiply(0.08)).normalize();
             // ----------------------------------------------------------------------
             
         } else {
@@ -61,8 +62,21 @@ public class FindWaterStrategy implements SurvivalStrategy {
         // TẮT lực đẩy của hồ (đã hướng dẫn ở phần trước, nếu bạn sửa rồi thì gọi true)
         Vector2D avoidance = animal.getObstacleAvoidanceVector(animal.getVision());
         Vector2D finalDir = moveDir.add(avoidance).normalize();
+        currentMoveDir = blendDirection(currentMoveDir, finalDir, 0.22);
 
-        animal.move((finalDir.x) * animal.getSpeed(), finalDir.y * animal.getSpeed());
+        animal.move((currentMoveDir.x) * animal.getSpeed(), currentMoveDir.y * animal.getSpeed());
+    }
+
+    private Vector2D blendDirection(Vector2D current, Vector2D target, double targetWeight) {
+        if (current.length() <= 1e-6) {
+            return target.normalize();
+        }
+
+        Vector2D blended = current.multiply(1.0 - targetWeight).add(target.multiply(targetWeight));
+        if (blended.length() <= 1e-6) {
+            return target.normalize();
+        }
+        return blended.normalize();
     }
 
     private boolean isAtWaterEdge(Animal animal, Map map) {

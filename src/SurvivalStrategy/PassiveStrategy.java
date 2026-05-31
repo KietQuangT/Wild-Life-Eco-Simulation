@@ -45,7 +45,7 @@ public class PassiveStrategy implements SurvivalStrategy {
             // -- Lượn cong tự nhiên (Wander) --
             // Thay vì random góc mới 100%, ta chỉ làm lệch góc hiện tại một xíu (~14 độ)
             // Việc này giúp con vật đi theo đường cong mềm mại như đang thong dong gặm cỏ
-            double angleJitter = (Math.random() - 0.5) * 0.5; 
+            double angleJitter = (Math.random() - 0.5) * 0.08;
             currentAngle += angleJitter;
 
             Vector2D wanderForce = new Vector2D(Math.cos(currentAngle), Math.sin(currentAngle));
@@ -64,13 +64,13 @@ public class PassiveStrategy implements SurvivalStrategy {
             // -- Kết hợp lực --
             if (avoidForce.length() > 0) {
                 // Nếu có nước gần đó -> Bị đẩy ra -> Ưu tiên né nước
-                currentDirection = wanderForce.add(avoidForce).normalize();
+                currentDirection = blendDirection(currentDirection, wanderForce.add(avoidForce).normalize(), 0.18);
                 
                 // Cập nhật lại currentAngle theo hướng vừa né để không bị giật lại hướng cũ
                 currentAngle = Math.atan2(currentDirection.y, currentDirection.x); 
             } else {
                 // Không có nước -> Thong dong đi theo hướng Wander
-                currentDirection = wanderForce;
+                currentDirection = blendDirection(currentDirection, wanderForce, 0.12);
             }
 
             // -- Thực hiện bước đi --
@@ -92,5 +92,17 @@ public class PassiveStrategy implements SurvivalStrategy {
             // Nếu đang nghỉ ngơi thì chỉ cần giảm thời gian đếm ngược
             framesRemaining--;
         }
+    }
+
+    private Vector2D blendDirection(Vector2D current, Vector2D target, double targetWeight) {
+        if (current.length() <= 1e-6) {
+            return target.normalize();
+        }
+
+        Vector2D blended = current.multiply(1.0 - targetWeight).add(target.multiply(targetWeight));
+        if (blended.length() <= 1e-6) {
+            return target.normalize();
+        }
+        return blended.normalize();
     }
 }

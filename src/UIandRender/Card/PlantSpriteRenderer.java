@@ -86,10 +86,11 @@ public class PlantSpriteRenderer extends AbstractSpriteSheetRenderer implements 
 
     private SpriteSpec getSpriteSpec(Plant plant, Environment env) {
         if (plant instanceof MatureTree) {
-            boolean rainy = env != null
-                    && env.getClock() != null
-                    && env.getClock().isBreedingSeason();
-            return SpriteSpec.auto(rainy ? "treerainseason.png" : "treedryseason.png");
+            return SpriteSpec.manual("tree.png",
+                    rect(0, 250, 430, 500),
+                    rect(500, 250, 430, 500),
+                    rect(1030, 250, 430, 500),
+                    rect(1530, 250, 390, 500));
         }
         if (plant instanceof SeedlingTree) {
             return SpriteSpec.auto("grass.png");
@@ -113,6 +114,12 @@ public class PlantSpriteRenderer extends AbstractSpriteSheetRenderer implements 
     }
 
     private int getFrameIndex(Plant plant, int frameCount) {
+        if (plant instanceof MatureTree) {
+            int appleCount = Math.max(0, Math.min(3, ((Tree) plant).getAppleCount()));
+            int frameIndex = 3 - appleCount;
+            return Math.min(frameIndex, frameCount - 1);
+        }
+
         int hash = 17;
         hash = 31 * hash + plant.getClass().getName().hashCode();
         hash = 31 * hash + (int) Math.round(plant.getX() * 10);

@@ -13,11 +13,13 @@ import Entity.Entity;
 import Entity.Animal.Animal;
 import Entity.Animal.Carnivore.Carnivore;
 import Environment.Environment;
+import SurvivalStrategy.ScaredStrategy;
 
 public class AnimalSpriteRenderer extends AbstractSpriteSheetRenderer implements EntityVisualRenderer {
-    private static final int FRAME_DURATION_MS = 120;
-    private static final int MOVEMENT_HOLD_MS = 120;
+    private static final int FRAME_DURATION_MS = 90;
+    private static final int MOVEMENT_HOLD_MS = 180;
     private static final double MOVEMENT_EPSILON = 0.15;
+    private static final double FACING_EPSILON = 0.05;
     private static final VisualScale DEFAULT_VISUAL_SCALE = new VisualScale(1.7, 24, 72);
 
     private static final Map<String, EnumMap<AnimalAnimationState, SpriteSpec>> SPRITE_REGISTRY =
@@ -83,8 +85,15 @@ public class AnimalSpriteRenderer extends AbstractSpriteSheetRenderer implements
         Map<String, EnumMap<AnimalAnimationState, SpriteSpec>> registry = new HashMap<>();
 
         EnumMap<AnimalAnimationState, SpriteSpec> rabbit = new EnumMap<>(AnimalAnimationState.class);
-        rabbit.put(AnimalAnimationState.IDLE, SpriteSpec.auto("rabbitwalk.png", true));
-        rabbit.put(AnimalAnimationState.WALK, SpriteSpec.auto("rabbitwalk.png", false));
+        rabbit.put(AnimalAnimationState.IDLE, SpriteSpec.manual("rabbitwalk.png",
+                rect(200, 420, 230, 240)));
+        rabbit.put(AnimalAnimationState.WALK, SpriteSpec.manual("rabbitwalk.png",
+                rect(180, 415, 250, 255),
+                rect(500, 415, 250, 255),
+                rect(820, 415, 250, 255),
+                rect(1135, 415, 250, 255),
+                rect(1455, 415, 250, 255)));
+        rabbit.put(AnimalAnimationState.RUN, SpriteSpec.auto("rabbitrun.png", false));
         rabbit.put(AnimalAnimationState.EAT, SpriteSpec.manual("rabbiteat.png",
                 rect(55, 340, 420, 290),
                 rect(480, 340, 430, 290),
@@ -94,26 +103,56 @@ public class AnimalSpriteRenderer extends AbstractSpriteSheetRenderer implements
         registry.put("rabbit", rabbit);
 
         EnumMap<AnimalAnimationState, SpriteSpec> wolf = new EnumMap<>(AnimalAnimationState.class);
-        wolf.put(AnimalAnimationState.IDLE, SpriteSpec.auto("wolfrun.png", true));
-        wolf.put(AnimalAnimationState.WALK, SpriteSpec.auto("wolfrun.png", false));
+        wolf.put(AnimalAnimationState.IDLE, SpriteSpec.manual("wolfrun.png",
+                rect(480, 500, 200, 140)));
+        wolf.put(AnimalAnimationState.WALK, SpriteSpec.manual("wolfrun.png",
+                rect(480, 500, 200, 140),
+                rect(670, 500, 205, 140),
+                rect(865, 500, 200, 140),
+                rect(1055, 500, 195, 140),
+                rect(1245, 500, 195, 140)));
+        wolf.put(AnimalAnimationState.RUN, SpriteSpec.manual("wolfrun.png",
+                rect(480, 500, 200, 140),
+                rect(670, 500, 205, 140),
+                rect(865, 500, 200, 140),
+                rect(1055, 500, 195, 140),
+                rect(1245, 500, 195, 140)));
         wolf.put(AnimalAnimationState.EAT, SpriteSpec.auto("wolfeat.png", false));
-        wolf.put(AnimalAnimationState.DRINK, SpriteSpec.auto("wolfdrink.png", false));
+        wolf.put(AnimalAnimationState.DRINK, SpriteSpec.fixed("wolfdrink.png",
+                rect(70, 400, 390, 330),
+                rect(500, 400, 390, 330),
+                rect(950, 400, 390, 330),
+                rect(1390, 400, 390, 330)));
         registry.put("wolf", wolf);
 
         EnumMap<AnimalAnimationState, SpriteSpec> elephant = new EnumMap<>(AnimalAnimationState.class);
-        elephant.put(AnimalAnimationState.IDLE, SpriteSpec.auto("elephantwalk.png", true));
-        elephant.put(AnimalAnimationState.WALK, SpriteSpec.auto("elephantwalk.png", false));
+        elephant.put(AnimalAnimationState.IDLE, SpriteSpec.manual("elephantwalk.png",
+                rect(290, 315, 230, 210)));
+        elephant.put(AnimalAnimationState.WALK, SpriteSpec.manual("elephantwalk.png",
+                rect(290, 315, 230, 210),
+                rect(545, 315, 235, 210),
+                rect(795, 315, 240, 210),
+                rect(1050, 315, 240, 210),
+                rect(1305, 315, 240, 210)));
+        elephant.put(AnimalAnimationState.RUN, SpriteSpec.manual("elephantwalk.png",
+                rect(290, 315, 230, 210),
+                rect(545, 315, 235, 210),
+                rect(795, 315, 240, 210),
+                rect(1050, 315, 240, 210),
+                rect(1305, 315, 240, 210)));
         elephant.put(AnimalAnimationState.EAT, SpriteSpec.manual("elephanteat.png",
                 rect(80, 350, 440, 280),
                 rect(520, 350, 420, 280),
                 rect(950, 350, 430, 290),
                 rect(1390, 350, 480, 290)));
-        elephant.put(AnimalAnimationState.DRINK, SpriteSpec.auto("elephantdrink.png", false));
+        elephant.put(AnimalAnimationState.DRINK, SpriteSpec.fixed("elephantdrink.png",
+                rect(500, 390, 440, 330)));
         registry.put("elephant", elephant);
 
         EnumMap<AnimalAnimationState, SpriteSpec> fish = new EnumMap<>(AnimalAnimationState.class);
         fish.put(AnimalAnimationState.IDLE, SpriteSpec.auto("fish.png", true));
         fish.put(AnimalAnimationState.WALK, SpriteSpec.auto("fish.png", false));
+        fish.put(AnimalAnimationState.RUN, SpriteSpec.auto("fish.png", false));
         registry.put("fish", fish);
 
         return registry;
@@ -121,7 +160,7 @@ public class AnimalSpriteRenderer extends AbstractSpriteSheetRenderer implements
 
     private static Map<String, VisualScale> createVisualScales() {
         Map<String, VisualScale> scales = new HashMap<>();
-        scales.put("rabbit", new VisualScale(2.6, 34, 42));
+        scales.put("rabbit", new VisualScale(2.05, 26, 34));
         scales.put("wolf", new VisualScale(2.15, 44, 54));
         scales.put("elephant", new VisualScale(1.8, 76, 92));
         scales.put("fish", new VisualScale(2.1, 22, 30));
@@ -136,6 +175,9 @@ public class AnimalSpriteRenderer extends AbstractSpriteSheetRenderer implements
         if (Math.hypot(dx, dy) > MOVEMENT_EPSILON) {
             tracker.lastMovedAtMs = now;
         }
+        if (Math.abs(dx) > FACING_EPSILON) {
+            tracker.facingRight = dx > 0;
+        }
 
         tracker.lastX = animal.getX();
         tracker.lastY = animal.getY();
@@ -145,6 +187,10 @@ public class AnimalSpriteRenderer extends AbstractSpriteSheetRenderer implements
         }
         if (animal.isDrinking()) {
             return AnimalAnimationState.DRINK;
+        }
+        if (animal.getCurrentStrategy() instanceof ScaredStrategy
+                && now - tracker.lastMovedAtMs <= MOVEMENT_HOLD_MS) {
+            return AnimalAnimationState.RUN;
         }
         if (now - tracker.lastMovedAtMs <= MOVEMENT_HOLD_MS) {
             return AnimalAnimationState.WALK;
@@ -178,7 +224,8 @@ public class AnimalSpriteRenderer extends AbstractSpriteSheetRenderer implements
         }
 
         SpriteFrame frame = frames.get(tracker.frameIndex % frames.size());
-        drawFrameCentered(g2, animal.getX(), animal.getY(), getVisualLongSide(animal), frame);
+        drawFrameCentered(g2, animal.getX(), animal.getY(), getVisualLongSide(animal), frame,
+                !tracker.facingRight);
     }
 
     private void drawFallback(Graphics2D g2, Animal animal) {
@@ -215,6 +262,7 @@ public class AnimalSpriteRenderer extends AbstractSpriteSheetRenderer implements
         private long lastFrameAtMs = 0;
         private int frameIndex = 0;
         private AnimalAnimationState state = AnimalAnimationState.IDLE;
+        private boolean facingRight = true;
 
         private AnimationTracker(double initialX, double initialY) {
             this.lastX = initialX;
