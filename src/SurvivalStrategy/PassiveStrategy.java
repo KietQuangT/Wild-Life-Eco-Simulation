@@ -114,7 +114,14 @@ public class PassiveStrategy implements SurvivalStrategy {
 
     private double chooseSafeAngle(Animal animal, Environment env) {
         Vector2D centerBias = new Vector2D(env.getWidth() / 2.0 - animal.getX(), env.getHeight() / 2.0 - animal.getY());
-        Vector2D centerDir = centerBias.length() > 1e-6 ? centerBias.normalize() : new Vector2D(1, 0);
+        
+        // Sửa toán tử 3 ngôi thành if-else tường minh để tránh lỗi VerifyError của Eclipse
+        Vector2D centerDir;
+        if (centerBias.length() > 1e-6) {
+            centerDir = centerBias.normalize();
+        } else {
+            centerDir = new Vector2D(1, 0);
+        }
 
         for (int i = 0; i < 12; i++) {
             double angle = Math.random() * 2 * Math.PI;
