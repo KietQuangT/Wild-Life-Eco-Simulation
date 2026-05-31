@@ -52,7 +52,9 @@ public abstract class Carnivore extends Animal {
             this.isCloseEnoughToEat(targetFood)) {
 
             this.hunger += 50;
-
+            if (this.hunger > this.maxHunger) {
+                this.hunger = this.maxHunger;
+            }
             EventManager.addEvent(
                 EventType.EAT,
                 this.getClass().getSimpleName()

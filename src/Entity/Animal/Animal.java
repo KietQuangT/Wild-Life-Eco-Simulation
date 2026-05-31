@@ -240,7 +240,7 @@ public abstract class Animal extends Entity {
         		// CHỈ MÙA SINH SẢN VÀ CHƯA TỪNG ĐẺ/CỐ GẮNG ĐẺ MÙA NÀY
         		if (isBreeding && !this.hasBredThisSeason) {
                 
-        			if (this.hunger > 80 && this.thirst > 80 && Math.random() < 0.0015) {
+        			if (this.hunger > 75 && this.thirst > 80 && Math.random() < 0.0015) {
                     
         				this.hasBredThisSeason = true; // Khóa lại
                     

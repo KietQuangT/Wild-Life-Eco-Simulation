@@ -6,11 +6,12 @@ import Entity.Animal.Animal;
 import Environment.Environment;
 import SurvivalStrategy.PassiveStrategy;
 
-
-
 public class Fish extends Animal {
 
-    public Fish (double x, double y, Environment env) {
+    // Khai báo khoảng cách an toàn so với bờ
+    private static final double SHORE_MARGIN = 20.0;
+
+    public Fish(double x, double y, Environment env) {
         super(x,y,env);	
 
         this.speed  = 1;   // Bơi chậm trong nước
@@ -29,8 +30,26 @@ public class Fish extends Animal {
         return true; // Cá vào ô nước
     }
 
+    // Cập nhật hàm kiểm tra: Đảm bảo tâm và vùng xung quanh 20px đều là nước
     private boolean isAquaticTerrainAt(double worldX, double worldY) {
-        return !this.env.isTerrestrialTerrainAt(worldX, worldY);
+        // 1. Kiểm tra vị trí tâm
+        if (this.env.isTerrestrialTerrainAt(worldX, worldY)) return false;
+
+        // 2. Kiểm tra 4 hướng chính (Bắc, Nam, Đông, Tây) cách tâm 20px
+        if (this.env.isTerrestrialTerrainAt(worldX, worldY - SHORE_MARGIN)) return false;
+        if (this.env.isTerrestrialTerrainAt(worldX, worldY + SHORE_MARGIN)) return false;
+        if (this.env.isTerrestrialTerrainAt(worldX - SHORE_MARGIN, worldY)) return false;
+        if (this.env.isTerrestrialTerrainAt(worldX + SHORE_MARGIN, worldY)) return false;
+
+        // 3. Kiểm tra 4 góc chéo để tạo thành hình tròn xấp xỉ bán kính 20px
+        // Khoảng cách theo trục x và y ở góc chéo: margin * sin(45) ≈ margin * 0.7071
+        double diag = SHORE_MARGIN * 0.7071; 
+        if (this.env.isTerrestrialTerrainAt(worldX - diag, worldY - diag)) return false;
+        if (this.env.isTerrestrialTerrainAt(worldX + diag, worldY - diag)) return false;
+        if (this.env.isTerrestrialTerrainAt(worldX - diag, worldY + diag)) return false;
+        if (this.env.isTerrestrialTerrainAt(worldX + diag, worldY + diag)) return false;
+
+        return true; // Nếu tất cả các điểm kiểm tra đều không phải đất liền -> an toàn
     }
 
     @Override
@@ -55,6 +74,7 @@ public class Fish extends Animal {
         // Trượt theo từng trục (đối xứng với đoạn slide của thỏ/sói)
         if (tryAquaticMoveTo(this.x + dx, this.y))       return true;
         if (tryAquaticMoveTo(this.x,       this.y + dy)) return true;
+        
         for (double frac = 0.5; frac >= 0.125; frac *= 0.5) {
             double step = len * frac;
             if (tryAquaticMoveTo(this.x + nx * step, this.y))       return true;
@@ -62,9 +82,7 @@ public class Fish extends Animal {
         }
  
         return false;
-
     }
-
 
     private boolean tryAquaticMoveTo(double nextX, double nextY) {
         if (!isAquaticTerrainAt(nextX, nextY)) return false;
@@ -72,7 +90,6 @@ public class Fish extends Animal {
         this.y = nextY;
         return true;
     }
-
 
     @Override
     public void updateStrategy(Environment env) {
@@ -82,6 +99,5 @@ public class Fish extends Animal {
     @Override public boolean eat(Entity food)      { return false; }
     @Override public void    finishEating()        {}
 
-	@Override public void reproduce(Environment env) {}
-   
+    @Override public void reproduce(Environment env) {}
 }
