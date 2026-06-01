@@ -729,7 +729,7 @@ public class GraphicRenderer extends JPanel implements IRenderer {
                 // 1. Nhận diện NƯỚC
                 if (c.getBlue() > c.getGreen() && c.getBlue() > c.getRed()) {
                     // Ép tỷ lệ: 80% ra water3.png (index 2)
-                    if (Math.random() < 0.9) {
+                    if (Math.random() < 0.8) {
                         selectedTile = waterTiles[2];
                     } else {
                         // 20% còn lại random các tile nước khác cho có gợn sóng
@@ -740,7 +740,7 @@ public class GraphicRenderer extends JPanel implements IRenderer {
                 // 2. Nhận diện RỪNG (Vùng màu XANH ĐẬM)
                 else if (c.getGreen() < 160) {
                     // Ép tỷ lệ: 80% ra forest3.png (index 2)
-                    if (Math.random() < 0.9) {
+                    if (Math.random() < 0.8) {
                         selectedTile = forestTiles[2]; 
                     } else {
                         // 20% còn lại random cỏ rêu lốm đốm
