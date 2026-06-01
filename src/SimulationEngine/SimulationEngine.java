@@ -17,6 +17,8 @@ import Environment.Environment;
 import Environment.Map;
 import UIandRender.Card.IRenderer;
 import UIandRenderer.Event.DashboardPanel; // Để engine nhận diện kiểu dữ liệu của dashboard
+import UIandRenderer.Sounds.SoundManager;
+
 
 public class SimulationEngine {
     private Environment env;
@@ -25,6 +27,7 @@ public class SimulationEngine {
     private boolean isPaused = false;
     private int grassRespawnTimerMs = 0;
     private final int targetGrassCount;
+
     // Khởi tạo delay lần đầu tiên random từ 5s - 8s (5000ms - 8000ms)
     private int nextGrassRespawnDelayMs = 5000 + (int) (Math.random() * 3000);
     public void setPaused(boolean paused) {
@@ -44,6 +47,7 @@ public class SimulationEngine {
         env = new Map(Weight, Height, forestRatio / 100, lakeRatio / 100);
         this.renderer = currentRenderer;
         this.targetGrassCount = numGrass;
+
         // Sinh sản ngẫu nhiên với thuật toán an toàn
         spawnRandom(numRabbits, (x, y) -> new Rabbit(x, y, env), true);
         spawnRandom(numWolves, (x, y) -> new Wolf(x, y, env), true);
@@ -192,6 +196,8 @@ public class SimulationEngine {
     public void stopEngine() {
         this.isRunning = false;
     }
+    
+
 
     // =========================================================================
     // SPAWN THỦ CÔNG TẠI VỊ TRÍ CHỈ ĐỊNH (dùng cho nút bấm spawn seedling/stone)

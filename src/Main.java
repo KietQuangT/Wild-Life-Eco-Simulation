@@ -15,9 +15,11 @@ import UIandRenderer.Event.DashboardController;
 // Import các class mới thuộc package UIandRenderer.Event
 import UIandRenderer.Event.DashboardModel;
 import UIandRenderer.Event.DashboardPanel;
+import UIandRenderer.Sounds.SoundManager;
+
 
 public class Main {
-
+	
     private JFrame frame;
     private JPanel cardPanel;
     private CardLayout cardLayout;
@@ -165,6 +167,7 @@ public class Main {
     }
 
     public static void main(String[] args) {
+    	SoundManager.playMusic("Backgr.wav");
         SwingUtilities.invokeLater(() -> new Main(1280, 720));
     }
 }

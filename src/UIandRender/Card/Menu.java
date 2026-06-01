@@ -6,6 +6,8 @@ import java.awt.image.BufferedImage;
 import javax.imageio.ImageIO;
 import javax.swing.*;
 
+import UIandRenderer.Sounds.SoundManager;
+
 /**
  * Màn hình Menu chính - pixel art style khớp với manHinhChinh.png mẫu.
  * Ảnh nền: manHinhChinhkmenu.png (không có UI)
@@ -41,6 +43,18 @@ public class Menu extends JPanel {
         // Tạo nút (sẽ được đặt vị trí trong componentResized)
         startButton = buildButton("PLAY");
         exitButton  = buildButton("EXIT");
+        
+        // [SỬA]: Thêm sự kiện khi nhấn PLAY để chuyển nhạc sang nhạc game
+        startButton.addActionListener(e -> {
+            SoundManager.playMusic("game_music.wav");
+        });
+
+        // [SỬA]: Thêm sự kiện tắt nhạc khi nhấn EXIT
+        exitButton.addActionListener(e -> {
+            SoundManager.stopMusic(); 
+            System.exit(0);
+        });
+        
         add(startButton);
         add(exitButton);
 
@@ -57,10 +71,6 @@ public class Menu extends JPanel {
         int H = getHeight();
         if (W == 0 || H == 0) return;
 
-        // Từ ảnh mẫu 1920×1080:
-        //   Nút PLAY:  x≈635, y≈648, w≈190, h≈56
-        //   Nút EXIT:  x≈635, y≈710, w≈190, h≈56
-        // → tỷ lệ (trung tâm x = 960/1920 = 0.5, nút w = 190/1920 ≈ 0.099)
         int btnW = (int)(W * 0.115);
         int btnH = (int)(H * 0.058);
         int cx   = W / 2;
@@ -85,9 +95,13 @@ public class Menu extends JPanel {
                     @Override public void mouseEntered (MouseEvent e) { hovered = true;  repaint(); }
                     @Override public void mouseExited  (MouseEvent e) { hovered = false; pressed = false; repaint(); }
                     @Override public void mousePressed (MouseEvent e) { pressed = true;  repaint(); }
-                    @Override public void mouseReleased(MouseEvent e) { pressed = false; repaint(); }
-                });
-            }
+                    @Override public void mouseReleased(MouseEvent e) { 
+                        pressed = false; 
+                        repaint(); 
+                        SoundManager.playClickSound("click.wav"); 
+                    } 
+                }); 
+            } 
 
             @Override
             protected void paintComponent(Graphics g) {
@@ -205,28 +219,24 @@ public class Menu extends JPanel {
                             RenderingHints.VALUE_TEXT_ANTIALIAS_OFF);
 
         int W = getWidth(), H = getHeight();
-        // Từ ảnh mẫu: "MENU" tại ~y=600/1080 = 55.5%, fontSize ~40/1080*H
         int fontSize   = (int)(H * 0.052);
         Font pixelFont = new Font("Monospaced", Font.BOLD, fontSize);
         g2.setFont(pixelFont);
         FontMetrics fm = g2.getFontMetrics();
         String title   = "MENU";
         int tx = (W - fm.stringWidth(title)) / 2;
-        int ty = (int)(H * 0.588);   // baseline ~58.8%
+        int ty = (int)(H * 0.588);
 
-        // Outline đen dày (như ảnh mẫu)
         g2.setColor(TEXT_OUTLINE);
         for (int dx = -3; dx <= 3; dx++)
             for (int dy = -3; dy <= 3; dy++)
                 if (dx != 0 || dy != 0)
                     g2.drawString(title, tx + dx, ty + dy);
 
-        // Fill cam nâu
         g2.setColor(TEXT_FILL);
         g2.drawString(title, tx, ty);
     }
 
-    // ── Getters — KHÔNG ĐỔI TÊN (dùng bởi Main.java) ───────────────────
     public JButton getStartButton() { return startButton; }
     public JButton getExitButton()  { return exitButton;  }
 }
