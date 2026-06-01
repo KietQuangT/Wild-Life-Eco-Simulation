@@ -7,13 +7,14 @@ import Entity.Animal.Animal;
 import Entity.Animal.Carnivore.Carnivore;
 import Entity.Plant.Grass;
 import Environment.Environment;
-import SurvivalStrategy.FindWaterStrategy;
+import Event.EventManager;
+import Event.EventType;
+import SurvivalStrategy.AggressiveStrategy;
 import SurvivalStrategy.FindFoodStrategy; // <-- THÊM IMPORT NÀY
+import SurvivalStrategy.FindWaterStrategy;
 import SurvivalStrategy.HunterStrategy;
 import SurvivalStrategy.PassiveStrategy;
 import SurvivalStrategy.ScaredStrategy;
-import Event.EventManager;
-import Event.EventType;
 
 public abstract class Herbivore extends Animal {
 
@@ -90,26 +91,26 @@ public abstract class Herbivore extends Animal {
             }
         }
         
+     // ==========================================
+        // 4. TRẠNG THÁI NGUY KỊCH (TUNNEL VISION)
         // ==========================================
-        // 4. KHỐI AI THÔNG MINH: QUYẾT ĐỊNH SINH TỒN
-        // ==========================================
-        boolean emergencyHunger = this.hunger <= 20;
-        boolean emergencyThirst = this.thirst <= 20;
-        boolean prioritizeWater = false;
-        boolean prioritizeFood = false;
-
-        if (emergencyHunger || emergencyThirst) {
-            if (this.thirst < this.hunger) {
-                prioritizeWater = true; 
-            } else {
-                prioritizeFood = true;  
+        if (this.hunger < 15 || this.thirst < 15) {
+            this.setDrinking(false); // Bỏ uống nước thong thả
+            this.scaredCooldownTimer = 0; // Xóa luôn dư âm hoảng loạn cũ
+            
+            if (!(getCurrentStrategy() instanceof AggressiveStrategy)) {
+                setCurrentStrategy(new AggressiveStrategy());
             }
-        } else {
-            prioritizeWater = (this.thirst <= 66.6) || (this.currentStrategy instanceof FindWaterStrategy);
-            prioritizeFood = (this.hunger <= 60);
+            return; // CHỐT CHẶN: Dừng luôn tại đây, giao toàn quyền cho AggressiveStrategy lo di chuyển!
         }
 
-        // --- 5. SỬA Ở ĐÂY: HỆ THỐNG ƯU TIÊN CHIẾN THUẬT ---
+        // ==========================================
+        // 5. KHỐI AI THÔNG MINH BÌNH THƯỜNG (Chỉ số > 15)
+        // ==========================================
+        boolean prioritizeWater = (this.thirst <= 66.6) || (this.currentStrategy instanceof FindWaterStrategy);
+        boolean prioritizeFood = (this.hunger <= 60);
+
+        // --- HỆ THỐNG ƯU TIÊN CHIẾN THUẬT ---
         if (shouldFlee) {
             this.setDrinking(false);
             if (!(getCurrentStrategy() instanceof ScaredStrategy)) {

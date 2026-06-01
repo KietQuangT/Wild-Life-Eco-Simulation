@@ -1,6 +1,4 @@
 package Entity.Animal.Carnivore;
-import Event.EventManager;
-import Event.EventType;
 import java.util.List;
 
 import Entity.Entity;
@@ -8,8 +6,11 @@ import Entity.Animal.Animal;
 import Entity.Animal.Herbivore.Elephant;
 import Entity.Animal.Herbivore.Herbivore;
 import Environment.Environment;
-import SurvivalStrategy.FindWaterStrategy;
+import Event.EventManager;
+import Event.EventType;
+import SurvivalStrategy.AggressiveStrategy;
 import SurvivalStrategy.FindFoodStrategy; // <-- THÊM IMPORT NÀY
+import SurvivalStrategy.FindWaterStrategy;
 import SurvivalStrategy.HunterStrategy;
 import SurvivalStrategy.PassiveStrategy;
 import SurvivalStrategy.ScaredStrategy;
@@ -104,7 +105,20 @@ public abstract class Carnivore extends Animal {
             }
         }
 
-        // --- 3. Xử lý ưu tiên chạy trốn (Tuyệt đối quan trọng) ---
+     // ==========================================
+        // 3. TRẠNG THÁI NGUY KỊCH (TUNNEL VISION)
+        // ==========================================
+        if (this.hunger < 15 || this.thirst < 15) {
+            this.setDrinking(false);
+            this.scaredCooldown = 0; 
+            
+            if (!(this.currentStrategy instanceof AggressiveStrategy)) {
+                this.setCurrentStrategy(new AggressiveStrategy());
+            }
+            return; // Khóa AI sợ Voi thông thường, ưu tiên sống còn!
+        }
+
+        // --- 4. Xử lý ưu tiên chạy trốn bình thường (Khi an toàn > 15) ---
         if (seeFather) {
             this.setDrinking(false);
             if (this.targetFood != null || this.eatingTimer > 0) {
@@ -125,29 +139,15 @@ public abstract class Carnivore extends Animal {
                 if (!(this.currentStrategy instanceof ScaredStrategy)) {
                     this.setCurrentStrategy(new ScaredStrategy());
                 }
-                return; // KHÓA AI: Chặn không cho chuyển sang săn thỏ
+                return; 
             }
             
             // ==========================================
-            // 4. KHỐI AI THÔNG MINH CHO SÓI
+            // 5. KHỐI AI TÌM MỒI/NƯỚC (BÌNH THƯỜNG)
             // ==========================================
-            boolean emergencyHunger = this.hunger <= 20;
-            boolean emergencyThirst = this.thirst <= 20;
-            boolean prioritizeWater = false;
-            boolean prioritizeFood = false;
+            boolean prioritizeWater = (this.thirst <= 66.6) || (this.currentStrategy instanceof FindWaterStrategy);
+            boolean prioritizeFood = (this.hunger <= 70);
 
-            if (emergencyHunger || emergencyThirst) {
-                if (this.thirst < this.hunger) {
-                    prioritizeWater = true;
-                } else {
-                    prioritizeFood = true;
-                }
-            } else {
-                prioritizeWater = (this.thirst <= 66.6) || (this.currentStrategy instanceof FindWaterStrategy);
-                prioritizeFood = (this.hunger <= 70);
-            }
-
-            // SỬA Ở ĐÂY: Triển khai 2 giai đoạn tìm mồi
             if (prioritizeWater) {
                 if (!(this.currentStrategy instanceof FindWaterStrategy)) {
                     this.setCurrentStrategy(new FindWaterStrategy());
@@ -155,12 +155,10 @@ public abstract class Carnivore extends Animal {
             }
             else if (prioritizeFood) {
                 if (seePrey) {
-                    // Thấy mồi -> Rượt cắn
                     if (!(this.currentStrategy instanceof HunterStrategy)) {
                         this.setCurrentStrategy(new HunterStrategy());
                     }
                 } else {
-                    // Mù mờ -> Chạy dò map lùng sục
                     if (!(this.currentStrategy instanceof FindFoodStrategy)) {
                         this.setCurrentStrategy(new FindFoodStrategy());
                     }
