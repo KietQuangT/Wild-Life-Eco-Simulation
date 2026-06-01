@@ -313,6 +313,10 @@ public class Map extends Environment {
     /**
      * Tìm loại địa hình áp đảo nhất trong vùng 3x3 xung quanh 1 ô
      */
+    /**
+     * Tìm loại địa hình áp đảo nhất trong vùng 3x3 xung quanh 1 ô
+     * Đã khắc phục lỗi sinh ra block lạc lõng khi hòa (tie-breaker)
+     */
     private int getMostCommonNeighbor(int col, int row) {
         int meadowCount = 0;
         int forestCount = 0;
@@ -321,7 +325,7 @@ public class Map extends Environment {
         // Quét 8 ô xung quanh và chính nó
         for (int c = col - 1; c <= col + 1; c++) {
             for (int r = row - 1; r <= row + 1; r++) {
-                // Nếu vượt ra ngoài viền map, tính nó như địa hình hiện tại của ô đó để khỏi bị lỗi
+                // Nếu vượt ra ngoài viền map, tính nó như địa hình hiện tại của ô đó
                 if (c < 0 || c >= cols || r < 0 || r >= rows) {
                     int currentBiome = grid[col][row];
                     if (currentBiome == FOREST_ID) forestCount++;
@@ -337,9 +341,24 @@ public class Map extends Environment {
             }
         }
 
-        // Trả về địa hình có số lượng đông nhất
-        if (lakeCount > forestCount && lakeCount > meadowCount) return LAKE_ID;
-        if (forestCount > lakeCount && forestCount > meadowCount) return FOREST_ID;
-        return MEADOW_ID; // Mặc định là cỏ
+        // Tìm số lượng áp đảo nhất
+        int maxCount = Math.max(meadowCount, Math.max(forestCount, lakeCount));
+
+        // Lấy thông tin biome hiện tại
+        int currentBiome = grid[col][row];
+        int currentBiomeCount = (currentBiome == FOREST_ID) ? forestCount :
+                                (currentBiome == LAKE_ID) ? lakeCount : meadowCount;
+
+        // Nếu biome hiện tại đã thuộc nhóm chiếm đa số (hoặc đồng hạng nhất), ưu tiên giữ nguyên
+        // Điều này giúp viền map ổn định và không bị giật/nhiễu qua các vòng lặp
+        if (currentBiomeCount == maxCount) {
+            return currentBiome;
+        }
+
+        // Nếu bị bao vây bởi đa số loại địa hình khác (kẹt 1 block), ép đồng hóa
+        // Ưu tiên thứ tự Lake > Forest > Meadow nếu có sự hòa nhau giữa các biome bao vây
+        if (lakeCount == maxCount) return LAKE_ID;
+        if (forestCount == maxCount) return FOREST_ID;
+        return MEADOW_ID;
     }
 }

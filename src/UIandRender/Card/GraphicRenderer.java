@@ -80,10 +80,18 @@ public class GraphicRenderer extends JPanel implements IRenderer {
     // ==========================================
     private java.awt.image.BufferedImage texturedMap = null; // Bản đồ sau khi đã lót gạch
     private static final int TILE_SIZE = 16; // Kích thước 1 ô gạch (Bá	c có thể chỉnh 32 hoặc 64 tùy ý)
+    // Hằng số định danh địa hình
+    private static final int TERRAIN_WATER = 0;
+    private static final int TERRAIN_LAND = 1;
+    private static final int TERRAIN_FOREST = 2; 
     
     private java.awt.image.BufferedImage[] forestTiles = new java.awt.image.BufferedImage[6];
     private java.awt.image.BufferedImage[] landTiles = new java.awt.image.BufferedImage[6];
     private java.awt.image.BufferedImage[] waterTiles = new java.awt.image.BufferedImage[4];
+    
+    private java.awt.image.BufferedImage[] forestLandTiles = new java.awt.image.BufferedImage[12];
+    private java.awt.image.BufferedImage[] lakeLandTiles = new java.awt.image.BufferedImage[12];
+    private java.awt.image.BufferedImage[] forestLakeTiles = new java.awt.image.BufferedImage[12];
     public void setOnSwitchRenderer(Runnable action) { 
         this.onSwitchRenderer = action; 
     }
@@ -698,15 +706,16 @@ public class GraphicRenderer extends JPanel implements IRenderer {
 
     // Hàm 2: Tải 9 tấm ảnh vào bộ nhớ RAM
     private void initTiles() {
-        // Trả lại đúng tên gốc không có chữ "map."
-        for (int i = 0; i < forestTiles.length; i++) {
-            forestTiles[i] = loadTileIcon("FOREST" + (i + 1));
-        }
-        for (int i = 0; i < landTiles.length; i++) {
-            landTiles[i] = loadTileIcon("LAND" + (i + 1));
-        }
-        for (int i = 0; i < waterTiles.length; i++) {
-            waterTiles[i] = loadTileIcon("WATER" + (i + 1));
+        // Load Base Tiles
+        for (int i = 0; i < forestTiles.length; i++) forestTiles[i] = loadTileIcon("FOREST" + (i + 1));
+        for (int i = 0; i < landTiles.length; i++) landTiles[i] = loadTileIcon("LAND" + (i + 1));
+        for (int i = 0; i < waterTiles.length; i++) waterTiles[i] = loadTileIcon("WATER" + (i + 1));
+
+        // Load Connection Tiles (Giả sử bạn để trong thư mục map/connection/...)
+        for (int i = 0; i < 12; i++) {
+            forestLandTiles[i] = loadTileIcon("connection/FORESTLAND" + (i + 1));
+            lakeLandTiles[i] = loadTileIcon("connection/LAKELAND" + (i + 1));
+            forestLakeTiles[i] = loadTileIcon("connection/FORESTLAKE" + (i + 1));
         }
     }
     private void buildTexturedMap(Map map) {
@@ -717,51 +726,119 @@ public class GraphicRenderer extends JPanel implements IRenderer {
         texturedMap = new java.awt.image.BufferedImage(w, h, java.awt.image.BufferedImage.TYPE_INT_ARGB);
         Graphics2D g2 = texturedMap.createGraphics();
 
-        for (int y = 0; y < h; y += TILE_SIZE) {
-            for (int x = 0; x < w; x += TILE_SIZE) { 
+        int cols = w / TILE_SIZE;
+        int rows = h / TILE_SIZE;
+        int[][] terrainGrid = new int[cols][rows];
+
+        // =========================================================
+        // LỚP 1: XÁC ĐỊNH LOẠI ĐỊA HÌNH VÀ VẼ NỀN (BASE TILES)
+        // =========================================================
+        for (int cy = 0; cy < rows; cy++) {
+            for (int cx = 0; cx < cols; cx++) { 
+                int px = cx * TILE_SIZE;
+                int py = cy * TILE_SIZE;
                 
-                int cx = Math.min(x + TILE_SIZE / 2, w - 1);
-                int cy = Math.min(y + TILE_SIZE / 2, h - 1);
-                Color c = new Color(baseMap.getRGB(cx, cy));
+                // Lấy màu tâm ô để xác định địa hình
+                Color c = new Color(baseMap.getRGB(Math.min(px + TILE_SIZE / 2, w - 1), Math.min(py + TILE_SIZE / 2, h - 1)));
+                int terrainType = getTerrainType(c);
+                terrainGrid[cx][cy] = terrainType; // Lưu vào ma trận để lát nữa check viền
 
                 java.awt.image.BufferedImage selectedTile = null;
                 
-                // 1. Nhận diện NƯỚC
-                if (c.getBlue() > c.getGreen() && c.getBlue() > c.getRed()) {
-                    // Ép tỷ lệ: 80% ra water3.png (index 2)
-                    if (Math.random() < 0.8) {
-                        selectedTile = waterTiles[2];
-                    } else {
-                        // 20% còn lại random các tile nước khác cho có gợn sóng
-                        int randIdx = (int) (Math.random() * waterTiles.length);
-                        selectedTile = waterTiles[randIdx];
-                    }
-                } 
-                // 2. Nhận diện RỪNG (Vùng màu XANH ĐẬM)
-                else if (c.getGreen() < 160) {
-                    // Ép tỷ lệ: 80% ra forest3.png (index 2)
-                    if (Math.random() < 0.8) {
-                        selectedTile = forestTiles[2]; 
-                    } else {
-                        // 20% còn lại random cỏ rêu lốm đốm
-                        int randIdx = (int) (Math.random() * forestTiles.length);
-                        selectedTile = forestTiles[randIdx];
-                    }
-                } 
-                // 3. Nhận diện ĐẤT (Vùng màu XANH NHẠT)
-                else {
-                    int randIdx = (int) (Math.random() * landTiles.length);
-                    selectedTile = landTiles[randIdx];
+                if (terrainType == TERRAIN_WATER) {
+                    selectedTile = (Math.random() < 0.8) ? waterTiles[2] : waterTiles[(int) (Math.random() * waterTiles.length)];
+                } else if (terrainType == TERRAIN_FOREST) {
+                    selectedTile = (Math.random() < 0.8) ? forestTiles[2] : forestTiles[(int) (Math.random() * forestTiles.length)];
+                } else {
+                    selectedTile = landTiles[(int) (Math.random() * landTiles.length)];
                 }
 
-                if (selectedTile != null) {
-                    g2.drawImage(selectedTile, x, y, TILE_SIZE, TILE_SIZE, null);
-                } else {
-                    g2.setColor(c);
-                    g2.fillRect(x, y, TILE_SIZE, TILE_SIZE);
+                if (selectedTile != null) g2.drawImage(selectedTile, px, py, TILE_SIZE, TILE_SIZE, null);
+            }
+        }
+
+        // =========================================================
+        // LỚP 2: VẼ VIỀN AUTO-TILE (OVERLAYS) DỰA VÀO NEIGHBORS
+        // =========================================================
+        // Trật tự đè: Rừng (Cao nhất) > Đất (Vừa) > Nước (Thấp nhất)
+        for (int cy = 0; cy < rows; cy++) {
+            for (int cx = 0; cx < cols; cx++) {
+                int currentType = terrainGrid[cx][cy];
+                
+                if (currentType == TERRAIN_WATER) {
+                    // Nếu là Nước, vẽ viền Đất đè lên (nếu có Đất quanh đó)
+                    drawAutoTileTransitions(g2, cx, cy, terrainGrid, TERRAIN_LAND, lakeLandTiles);
+                    // Sau đó vẽ viền Rừng đè lên (nếu có Rừng quanh đó)
+                    drawAutoTileTransitions(g2, cx, cy, terrainGrid, TERRAIN_FOREST, forestLakeTiles);
+                } 
+                else if (currentType == TERRAIN_LAND) {
+                    // Nếu là Đất, chỉ bị Rừng đè lên
+                    drawAutoTileTransitions(g2, cx, cy, terrainGrid, TERRAIN_FOREST, forestLandTiles);
                 }
             }
         }
+        
         g2.dispose();
+    }
+
+    // Hàm phụ trợ 1: Phân loại màu thành Enum địa hình
+    private int getTerrainType(Color c) {
+        if (c.getBlue() > c.getGreen() && c.getBlue() > c.getRed()) return TERRAIN_WATER;
+        if (c.getGreen() < 160) return TERRAIN_FOREST;
+        return TERRAIN_LAND;
+    }
+
+    // Hàm phụ trợ 2: Check xem ô ở vị trí (x,y) có phải là loại địa hình cần tìm không
+    private boolean hasTerrain(int[][] grid, int x, int y, int targetType) {
+        if (x < 0 || x >= grid.length || y < 0 || y >= grid[0].length) return false;
+        return grid[x][y] == targetType;
+    }
+
+    // Hàm phụ trợ 3: Bộ não của Auto-Tile - Quét 8 hướng và vẽ file PNG tương ứng
+    private void drawAutoTileTransitions(Graphics2D g2, int cx, int cy, int[][] grid, int targetType, java.awt.image.BufferedImage[] tiles) {
+        boolean n  = hasTerrain(grid, cx, cy - 1, targetType); // North (Trên)
+        boolean s  = hasTerrain(grid, cx, cy + 1, targetType); // South (Dưới)
+        boolean w  = hasTerrain(grid, cx - 1, cy, targetType); // West (Trái)
+        boolean e  = hasTerrain(grid, cx + 1, cy, targetType); // East (Phải)
+        
+        boolean nw = hasTerrain(grid, cx - 1, cy - 1, targetType); // North-West
+        boolean ne = hasTerrain(grid, cx + 1, cy - 1, targetType); // North-East
+        boolean sw = hasTerrain(grid, cx - 1, cy + 1, targetType); // South-West
+        boolean se = hasTerrain(grid, cx + 1, cy + 1, targetType); // South-East
+
+        int px = cx * TILE_SIZE;
+        int py = cy * TILE_SIZE;
+
+        // Lưu ý: Index mảng bắt đầu từ 0, nên tiles[0] tương đương với file "...1.png"
+        // Mapping này được xây dựng dựa trên sơ đồ đánh số 1-12 chuẩn mà bạn đã biết
+
+        // --- NHÓM GÓC LỒI (OUTER CORNERS) ---
+        if (n && w) drawSafe(g2, tiles[4], px, py); // File 5: Góc lồi Tây-Bắc (NW)
+        if (n && e) drawSafe(g2, tiles[6], px, py); // File 7: Góc lồi Đông-Bắc (NE)
+        if (s && w) drawSafe(g2, tiles[9], px, py); // File 10: Góc lồi Tây-Nam (SW)
+        if (s && e) drawSafe(g2, tiles[11], px, py); // File 12: Góc lồi Đông-Nam (SE)
+
+        // --- NHÓM VIỀN THẲNG (EDGES) ---
+        // Chỉ vẽ viền thẳng nếu nó không bị đè bởi góc lồi tương ứng
+        if (n && !w && !e) drawSafe(g2, tiles[5], px, py); // File 6: Viền Trên
+        if (s && !w && !e) drawSafe(g2, tiles[10], px, py); // File 11: Viền Dưới
+        if (w && !n && !s) drawSafe(g2, tiles[7], px, py); // File 8: Viền Trái
+        if (e && !n && !s) drawSafe(g2, tiles[8], px, py); // File 9: Viền Phải
+
+        // --- NHÓM GÓC LÕM (INNER CORNERS) ---
+        // Chỉ vẽ góc lõm nếu phần thẳng (N/S/E/W) không có
+        if (tiles != forestLandTiles) {
+            if (nw && !n && !w) drawSafe(g2, tiles[2], px, py); // File 3: Góc lõm Tây-Bắc
+            if (ne && !n && !e) drawSafe(g2, tiles[1], px, py); // File 2: Góc lõm Đông-Bắc
+            if (sw && !s && !w) drawSafe(g2, tiles[3], px, py); // File 4: Góc lõm Tây-Nam
+            if (se && !s && !e) drawSafe(g2, tiles[0], px, py); // File 1: Góc lõm Đông-Nam
+        }
+    }
+
+    // Hàm phụ trợ để tránh lỗi NullPointerException nếu thiếu file
+    private void drawSafe(Graphics2D g2, java.awt.image.BufferedImage img, int x, int y) {
+        if (img != null) {
+            g2.drawImage(img, x, y, TILE_SIZE, TILE_SIZE, null);
+        }
     }
 }
