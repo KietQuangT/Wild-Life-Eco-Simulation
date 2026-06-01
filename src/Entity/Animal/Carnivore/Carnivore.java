@@ -13,6 +13,8 @@ import SurvivalStrategy.FindFoodStrategy; // <-- THÊM IMPORT NÀY
 import SurvivalStrategy.HunterStrategy;
 import SurvivalStrategy.PassiveStrategy;
 import SurvivalStrategy.ScaredStrategy;
+import UIandRenderer.Sounds.SoundManager;
+
 
 public abstract class Carnivore extends Animal {
     
@@ -177,6 +179,7 @@ public abstract class Carnivore extends Animal {
     public boolean canEat(Entity food) {
         if (food instanceof Herbivore && !(food instanceof Elephant)) {
             Herbivore prey = (Herbivore) food;
+            SoundManager.playClickSound("Wolf.wav");
             // Chỉ ăn nếu con mồi chưa bị con sói khác tóm
             return !prey.isGrabbed(); 
         }

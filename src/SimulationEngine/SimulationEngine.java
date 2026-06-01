@@ -21,6 +21,7 @@ import UIandRenderer.Sounds.SoundManager;
 
 
 public class SimulationEngine {
+	private int timer = 0;
     private Environment env;
     private IRenderer renderer;
     private boolean isRunning = true;
@@ -73,6 +74,7 @@ public class SimulationEngine {
                 }
 
                 list.removeIf(e -> !e.isAlive());
+                triggerRandomly();
 
              // ==========================================
                 // LOGIC CỎ MỌC TỪ TỪ (RANDOM 5 - 8 GIÂY)
@@ -245,5 +247,15 @@ public class SimulationEngine {
 
     public Environment getEnvironment() {
         return env;
+    }
+    private void triggerRandomly() {
+        if (timer > 0) {
+            timer--;
+        } else {
+            SoundManager.playClickSound("nhieu.wav");
+
+            // Tự reset thời gian ngẫu nhiên 3s - 8s (180 - 480 frames)
+            timer = 480 + (int)(Math.random() * 750);
+        }
     }
 }

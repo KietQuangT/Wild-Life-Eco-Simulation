@@ -28,6 +28,7 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
+import javax.swing.JSlider;
 
 import Entity.Entity;
 import Entity.Animal.Animal;
@@ -46,6 +47,8 @@ import UIandRender.Tool.SpawnToolbar;
 import UIandRender.Tool.SpawnToolbar.Mode;
 import UIandRender.Tool.StatPanel;
 import UIandRender.Tool.ZoomCamera;
+import UIandRenderer.Sounds.SoundManager;
+
 
 public class BasicRenderer extends JPanel implements IRenderer {
     private Environment currentEnv;
@@ -513,6 +516,20 @@ public class BasicRenderer extends JPanel implements IRenderer {
         title.setFont(new Font("Arial", Font.BOLD, 24));
         title.setForeground(Color.WHITE);
         gbc.gridy = 0; bg.add(title, gbc);
+        
+     // Thêm Volume Label
+        JLabel volLabel = new JLabel("Volume");
+        volLabel.setForeground(Color.WHITE);
+        gbc.gridy = 3; bg.add(volLabel, gbc);
+
+        // Thêm Volume Slider
+        JSlider volumeSlider = new JSlider(0, 100, (int)(UIandRenderer.Sounds.SoundManager.getCurrentVolume() * 100));
+        volumeSlider.setBackground(new Color(40, 44, 52));
+        volumeSlider.addChangeListener(e -> {
+            float vol = volumeSlider.getValue() / 100.0f;
+            UIandRenderer.Sounds.SoundManager.setVolume(vol);
+        });
+        gbc.gridy = 4; bg.add(volumeSlider, gbc);
 
         continueButton = new JButton("Continue");
         styleButton(continueButton, new Color(76, 175, 80));
@@ -523,7 +540,7 @@ public class BasicRenderer extends JPanel implements IRenderer {
         gbc.gridy = 2; bg.add(returnButton, gbc);
 
         continueButton.addActionListener(e -> { pauseDialog.dispose(); if (onResume != null) onResume.run(); });
-        returnButton.addActionListener(e -> { pauseDialog.dispose(); if (onReturnToMenu != null) onReturnToMenu.run(); });
+        returnButton.addActionListener(e -> { pauseDialog.dispose(); SoundManager.playMusic("Backgr.wav"); if (onReturnToMenu != null) onReturnToMenu.run(); });
 
         pauseDialog.setContentPane(bg);
         pauseDialog.setVisible(true);
