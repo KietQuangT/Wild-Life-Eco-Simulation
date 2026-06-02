@@ -218,26 +218,33 @@ public class Menu extends JPanel {
             g2.fillRect(0, 0, getWidth(), getHeight());
         }
 
-        // ── Chữ "MENU" ────────────────────────────────────────────────────
-        g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_OFF);
-        g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING,      RenderingHints.VALUE_ANTIALIAS_OFF);
+        // =========================================================
+        // ── ĐOẠN CHỮ "MENU" ĐÃ ĐƯỢC PHỤC HỒI NHƯ CLASS TRÊN ──
+        // =========================================================
+        
+        // Bật lại làm mịn chữ để viền không bị răng cưa
+        g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+        g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
         int W = getWidth(), H = getHeight();
-        int fontSize = (int)(H * 0.055);
-        g2.setFont(pixelFont.deriveFont(Font.PLAIN, (float) fontSize));
-        FontMetrics fm = g2.getFontMetrics();
+        
+        // Dùng lại font Monospaced đậm và tỷ lệ size cũ
+        g2.setFont(new Font("Monospaced", Font.BOLD, (int)(H * 0.052)));
+        
         String title = "MENU";
-        int tx = (W - fm.stringWidth(title)) / 2;
-        int ty = (int)(H * MENU_BASELINE_RATIO);
-
-        // Outline đen dày
+        int tx = (W - g2.getFontMetrics().stringWidth(title)) / 2;
+        int ty = (int)(H * 0.588); // Dùng lại tỷ lệ tọa độ Y cũ
+        
         g2.setColor(TEXT_OUTLINE);
-        for (int dx = -3; dx <= 3; dx++)
-            for (int dy = -3; dy <= 3; dy++)
-                if (dx != 0 || dy != 0)
-                    g2.drawString(title, tx+dx, ty+dy);
-
-        g2.setColor(TEXT_FILL);
+        for (int dx = -3; dx <= 3; dx++) {
+            for (int dy = -3; dy <= 3; dy++) {
+                if (dx != 0 || dy != 0) {
+                    g2.drawString(title, tx + dx, ty + dy);
+                }
+            }
+        }
+        
+        g2.setColor(TEXT_FILL); 
         g2.drawString(title, tx, ty);
     }
     public JButton getStartButton() { return startButton; }
