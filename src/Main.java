@@ -62,9 +62,15 @@ public class Main {
         frame.add(cardPanel);
 
         // --- CÁC SỰ KIỆN MENU ---
-        menuScreen.getStartButton().addActionListener(e -> cardLayout.show(cardPanel, "SETUP"));
+        menuScreen.getStartButton().addActionListener(e -> {
+            SoundManager.stopMusic();
+            cardLayout.show(cardPanel, "SETUP");
+        });
         menuScreen.getExitButton().addActionListener(e -> System.exit(0));
-        setupScreen.getReturnButton().addActionListener(e -> cardLayout.show(cardPanel, "MENU"));
+        setupScreen.getReturnButton().addActionListener(e -> {
+            cardLayout.show(cardPanel, "MENU");
+            SoundManager.playMusic("Backgr.wav");
+        });
 
         setupScreen.getEnterButton().addActionListener(e -> {
             double forest = setupScreen.getForestRatio();
@@ -115,7 +121,8 @@ public class Main {
 
     private void startGame(double forest, double lake, int rabbits, int wolves, int trees, int grass, int fish, int alga, int elephant, int stones) {
         stopEngine();
-        
+        SoundManager.playMusic("game_music.wav");
+
         // Mặc định chạy Basic Renderer trước
         cardLayout.show(cardPanel, "GAME_BASIC");
 

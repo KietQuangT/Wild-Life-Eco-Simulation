@@ -54,7 +54,6 @@ public class Menu extends JPanel {
         startButton = buildButton("PLAY");
         exitButton  = buildButton("EXIT");
         
-        startButton.addActionListener(e -> SoundManager.playMusic("game_music.wav"));
         exitButton.addActionListener(e -> {
             SoundManager.stopMusic(); 
             System.exit(0);
