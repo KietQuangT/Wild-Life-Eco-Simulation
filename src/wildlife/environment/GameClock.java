@@ -44,7 +44,7 @@ public class GameClock {
             minutes = 0;
             hours++;
         }
-        if (hours >= 24) {
+        if (hours >= 30) {
             hours = 0;
             days++;
         }
@@ -58,7 +58,7 @@ public class GameClock {
     }
 
     public String getTimeString() {
-        return String.format("Day: %02d | %02d:%02d", days, hours, minutes);
+        return String.format("Month: %02d | %02d:%02d", days, hours, minutes);
     }
 
     public boolean isBreedingSeason() {
