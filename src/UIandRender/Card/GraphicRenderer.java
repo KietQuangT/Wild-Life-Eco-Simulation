@@ -45,6 +45,7 @@ import UIandRender.Tool.StatPanel;
 import UIandRender.Tool.ZoomCamera;
 
 public class GraphicRenderer extends JPanel implements IRenderer {
+	private BasicRenderer basicRenderer;
     private static final Color HIGHLIGHT_RING = new Color(255, 220, 50, 200);
  // Kích thước chuẩn cho game Retro (16x16 pixel)
     private Environment currentEnv;
@@ -605,58 +606,16 @@ public class GraphicRenderer extends JPanel implements IRenderer {
         repaint();
     }
 
+ // SỬA LẠI THÀNH THẾ NÀY:
     private void showPauseMenu() {
-        if (onPause != null) {
-            onPause.run();
+        if (basicRenderer != null) {
+            // Gọi thẳng lệnh hiển thị Menu Pause của bên Basic luôn
+            basicRenderer.showPauseMenu(); 
+        } else {
+            // In ra dòng này để bác kiểm tra xem bên Main đã set chưa nhé!
+            System.err.println("⚠️ LỖI: basicRenderer đang bị NULL! Hãy chắc chắn đã gọi setBasicRenderer() ở file Main.");
         }
-
-        Window parentWindow = SwingUtilities.getWindowAncestor(this);
-        JDialog pauseDialog = new JDialog(parentWindow, "Options", Dialog.ModalityType.APPLICATION_MODAL);
-        pauseDialog.setUndecorated(true);
-        pauseDialog.setSize(300, 250);
-        pauseDialog.setLocationRelativeTo(this);
-
-        JPanel bg = new JPanel(new GridBagLayout());
-        bg.setBackground(new Color(40, 44, 52));
-        bg.setBorder(BorderFactory.createLineBorder(new Color(200, 200, 200), 2));
-
-        GridBagConstraints gbc = new GridBagConstraints();
-        gbc.insets = new Insets(10, 20, 10, 20);
-        gbc.gridx = 0;
-        gbc.fill = GridBagConstraints.HORIZONTAL;
-
-        JLabel title = new JLabel("GAME PAUSED", SwingConstants.CENTER);
-        title.setFont(new Font("Arial", Font.BOLD, 24));
-        title.setForeground(Color.WHITE);
-        gbc.gridy = 0;
-        bg.add(title, gbc);
-
-        continueButton = new JButton("Continue");
-        styleButton(continueButton, new Color(76, 175, 80));
-        gbc.gridy = 1;
-        bg.add(continueButton, gbc);
-
-        returnButton = new JButton("Return to Menu");
-        styleButton(returnButton, new Color(244, 67, 54));
-        gbc.gridy = 2;
-        bg.add(returnButton, gbc);
-
-        continueButton.addActionListener(e -> {
-            pauseDialog.dispose();
-            if (onResume != null) {
-                onResume.run();
-            }
-        });
-        returnButton.addActionListener(e -> {
-            pauseDialog.dispose();
-            if (onReturnToMenu != null) {
-                onReturnToMenu.run();
-            }
-        });
-
-        pauseDialog.setContentPane(bg);
-        pauseDialog.setVisible(true);
-    }
+     }
 
     private void styleButton(JButton btn, Color bg) {
         btn.setFont(new Font("Arial", Font.BOLD, 14));
@@ -780,7 +739,6 @@ public class GraphicRenderer extends JPanel implements IRenderer {
         
         g2.dispose();
     }
-
     // Hàm phụ trợ 1: Phân loại màu thành Enum địa hình
     private int getTerrainType(Color c) {
         if (c.getBlue() > c.getGreen() && c.getBlue() > c.getRed()) return TERRAIN_WATER;
@@ -840,5 +798,8 @@ public class GraphicRenderer extends JPanel implements IRenderer {
         if (img != null) {
             g2.drawImage(img, x, y, TILE_SIZE, TILE_SIZE, null);
         }
+    }
+    public void setBasicRenderer(BasicRenderer basicRenderer) {
+        this.basicRenderer = basicRenderer;
     }
 }

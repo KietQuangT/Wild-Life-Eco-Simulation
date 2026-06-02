@@ -14,6 +14,8 @@ import SurvivalStrategy.FindWaterStrategy;
 import SurvivalStrategy.HunterStrategy;
 import SurvivalStrategy.PassiveStrategy;
 import SurvivalStrategy.ScaredStrategy;
+import UIandRenderer.Sounds.SoundManager;
+
 
 public abstract class Carnivore extends Animal {
     

@@ -17,14 +17,18 @@ import Environment.Environment;
 import Environment.Map;
 import UIandRender.Card.IRenderer;
 import UIandRenderer.Event.DashboardPanel; // Để engine nhận diện kiểu dữ liệu của dashboard
+import UIandRenderer.Sounds.SoundManager;
+
 
 public class SimulationEngine {
+	private int timer = 0;
     private Environment env;
     private IRenderer renderer;
     private boolean isRunning = true;
     private boolean isPaused = false;
     private int grassRespawnTimerMs = 0;
     private final int targetGrassCount;
+
     // Khởi tạo delay lần đầu tiên random từ 5s - 8s (5000ms - 8000ms)
     private int nextGrassRespawnDelayMs = 5000 + (int) (Math.random() * 3000);
     public void setPaused(boolean paused) {
@@ -44,6 +48,7 @@ public class SimulationEngine {
         env = new Map(Weight, Height, forestRatio / 100, lakeRatio / 100);
         this.renderer = currentRenderer;
         this.targetGrassCount = numGrass;
+
         // Sinh sản ngẫu nhiên với thuật toán an toàn
         spawnRandom(numRabbits, (x, y) -> new Rabbit(x, y, env), true);
         spawnRandom(numWolves, (x, y) -> new Wolf(x, y, env), true);
@@ -69,6 +74,9 @@ public class SimulationEngine {
                 }
 
                 list.removeIf(e -> !e.isAlive());
+                triggerRandomlynhieu();
+                triggerRandomlywolf();
+                triggerRandomlyElephant();
 
              // ==========================================
                 // LOGIC CỎ MỌC TỪ TỪ (RANDOM 5 - 8 GIÂY)
@@ -192,6 +200,8 @@ public class SimulationEngine {
     public void stopEngine() {
         this.isRunning = false;
     }
+    
+
 
     // =========================================================================
     // SPAWN THỦ CÔNG TẠI VỊ TRÍ CHỈ ĐỊNH (dùng cho nút bấm spawn seedling/stone)
@@ -239,5 +249,35 @@ public class SimulationEngine {
 
     public Environment getEnvironment() {
         return env;
+    }
+    private void triggerRandomlynhieu() {
+        if (timer > 0) {
+            timer--;
+        } else {
+            SoundManager.playClickSound("nhieu.wav");
+
+            // Tự reset thời gian ngẫu nhiên
+            timer = 480 + (int)(Math.random() * 750);
+        }
+    }
+    private void triggerRandomlywolf() {
+        if (timer > 0) {
+            timer--;
+        } else {
+            SoundManager.playClickSound("wolf.wav");
+
+            // Tự reset thời gian ngẫu nhiên
+            timer = 380 + (int)(Math.random() * 700);
+        }
+    }
+    private void triggerRandomlyElephant() {
+        if (timer > 0) {
+            timer--;
+        } else {
+            SoundManager.playClickSound("elephant.wav");
+
+            // Tự reset thời gian ngẫu nhiên
+            timer = 470 + (int)(Math.random() * 760);
+        }
     }
 }

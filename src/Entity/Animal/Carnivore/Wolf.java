@@ -7,6 +7,8 @@ import Environment.Environment;
 import SurvivalStrategy.PassiveStrategy;
 import Event.EventManager;
 import Event.EventType;
+import UIandRenderer.Sounds.SoundManager;
+
 
 public class Wolf extends Carnivore{
 

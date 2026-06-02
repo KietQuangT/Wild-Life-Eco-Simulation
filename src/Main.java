@@ -15,10 +15,12 @@ import UIandRenderer.Event.DashboardController;
 // Import các class mới thuộc package UIandRenderer.Event
 import UIandRenderer.Event.DashboardModel;
 import UIandRenderer.Event.DashboardPanel;
+import UIandRenderer.Sounds.SoundManager;
+
 
 public class Main {
-
-    private JFrame frame;
+	
+	private JFrame frame;
     private JPanel cardPanel;
     private CardLayout cardLayout;
 
@@ -60,9 +62,15 @@ public class Main {
         frame.add(cardPanel);
 
         // --- CÁC SỰ KIỆN MENU ---
-        menuScreen.getStartButton().addActionListener(e -> cardLayout.show(cardPanel, "SETUP"));
+        menuScreen.getStartButton().addActionListener(e -> {
+            SoundManager.stopMusic();
+            cardLayout.show(cardPanel, "SETUP");
+        });
         menuScreen.getExitButton().addActionListener(e -> System.exit(0));
-        setupScreen.getReturnButton().addActionListener(e -> cardLayout.show(cardPanel, "MENU"));
+        setupScreen.getReturnButton().addActionListener(e -> {
+            cardLayout.show(cardPanel, "MENU");
+            SoundManager.playMusic("Backgr.wav");
+        });
 
         setupScreen.getEnterButton().addActionListener(e -> {
             double forest = setupScreen.getForestRatio();
@@ -91,6 +99,7 @@ public class Main {
         
         basicRenderer.setOnReturnToMenu(onReturnToMenu);
         graphicRenderer.setOnReturnToMenu(onReturnToMenu);
+        graphicRenderer.setBasicRenderer(basicRenderer);
 
         // ==========================================
         // SỰ KIỆN ĐỔI GIAO DIỆN KHI BẤM NÚT 🎨
@@ -112,7 +121,8 @@ public class Main {
 
     private void startGame(double forest, double lake, int rabbits, int wolves, int trees, int grass, int fish, int alga, int elephant, int stones) {
         stopEngine();
-        
+        SoundManager.playMusic("game_music.wav");
+
         // Mặc định chạy Basic Renderer trước
         cardLayout.show(cardPanel, "GAME_BASIC");
 
@@ -165,6 +175,9 @@ public class Main {
     }
 
     public static void main(String[] args) {
+    	SoundManager.playMusic("Backgr.wav");
         SwingUtilities.invokeLater(() -> new Main(1280, 720));
     }
+    
+    
 }
