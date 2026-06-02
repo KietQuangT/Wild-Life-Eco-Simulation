@@ -1,266 +1,129 @@
-# Wild-Life-Eco-Simulation
+# Wild Life — Hệ Sinh Thái Hoang Dã
 
-README này áp dụng cho nhánh `feature/animation`.
+Mô phỏng hệ sinh thái 2D (Java Swing): thỏ, sói, voi, cá, cây cối, mùa sinh sản, hai chế độ hiển thị (Basic / Graphic).
 
-## 1. Clone đúng nhánh
+## Yêu cầu
 
-Nếu chỉ `git clone` bình thường, nhiều máy sẽ vào nhánh mặc định của repo chứ không phải nhánh animation này.
+- JDK 17+
+- Windows / macOS / Linux
+- Working directory = **thư mục gốc repo** (để load `src/images`, `src/sounds`, …)
 
-Chạy theo thứ tự:
-
-```powershell
-git clone https://github.com/KietQuangT/Wild-Life-Eco-Simulation
-cd Wild-Life-Eco-Simulation
-git checkout feature/animation
-git pull origin feature/animation
-```
-
-Kiểm tra lại:
+## Chạy nhanh (PowerShell)
 
 ```powershell
-git branch --show-current
-```
+cd "E:\eclipse (java)\WildLife"
 
-Kết quả phải là:
-
-```text
-feature/animation
-```
-
-## 2. Yêu cầu môi trường
-
-- Windows
-- JDK 17 trở lên
-- PowerShell
-
-Kiểm tra Java:
-
-```powershell
-java -version
-javac -version
-```
-
-## 3. Chạy bằng PowerShell
-
-Quan trọng:
-
-- phải đứng ở thư mục root của repo
-- working directory phải là:
-  - `E:\code\Wild-Life-Eco-Simulation`
-- game đọc ảnh từ `src/images`, nên nếu chạy sai thư mục sẽ dễ lỗi resource
-
-### Build sạch và chạy
-
-```powershell
-cd <duong-dan-repo-cua-ban>
-
-Remove-Item -Recurse -Force out\classes -ErrorAction SilentlyContinue
-New-Item -ItemType Directory -Force -Path out\classes | Out-Null
+Remove-Item -Recurse -Force bin -ErrorAction SilentlyContinue
+New-Item -ItemType Directory -Force -Path bin | Out-Null
 
 $sources = Get-ChildItem -Recurse -Filter *.java src | ForEach-Object { $_.FullName }
-javac -encoding UTF-8 -d out\classes $sources
+javac -encoding UTF-8 -d bin $sources
 
-java -cp "out\classes;src" Main
+java -cp "bin;src" wildlife.Main
 ```
 
-### Nếu chỉ muốn build lại nhanh
+## Eclipse / VS Code
 
-```powershell
-cd <duong-dan-repo-cua-ban>
-$sources = Get-ChildItem -Recurse -Filter *.java src | ForEach-Object { $_.FullName }
-javac -encoding UTF-8 -d out\classes $sources
+- **Main class:** `wildlife.Main`
+- **Source folder:** `src`
+- **Working directory:** project root (`WildLife`)
+
+## Cấu trúc package (OOP)
+
+```
+src/
+├── wildlife/
+│   ├── Main.java                 # Entry, CardLayout (Menu → Setup → Game)
+│   ├── config/
+│   │   └── SimulationBalance.java # Hằng số cân bằng (spawn, metabolism, cỏ)
+│   ├── entity/
+│   │   ├── Entity.java           # Lớp gốc thực thể
+│   │   ├── animal/
+│   │   │   ├── Animal.java       # Đói/khát, sinh sản, vật lý
+│   │   │   ├── TerrestrialAnimal.java  # Đẻ con trên cạn (dùng chung)
+│   │   │   ├── Fish.java
+│   │   │   ├── herbivore/
+│   │   │   │   ├── Herbivore.java  # Marker (ăn thực vật)
+│   │   │   │   ├── Rabbit.java     # AI thỏ + ăn cỏ
+│   │   │   │   └── Elephant.java   # AI voi + táo, húc sói
+│   │   │   └── carnivore/
+│   │   │       ├── Carnivore.java  # Marker (săn mồi)
+│   │   │       └── Wolf.java       # AI sói + săn thỏ
+│   │   ├── plant/ …
+│   │   └── obstacle/Stone.java
+│   ├── environment/              # Map, GameClock
+│   ├── simulation/SimulationEngine.java
+│   ├── strategy/                 # SurvivalStrategy + các chiến thuật
+│   ├── event/                    # EventManager, log sự kiện
+│   ├── util/Vector2D.java
+│   └── ui/
+│       ├── card/                 # Menu, Setup, BasicRenderer, GraphicRenderer
+│       ├── tool/                 # ZoomCamera, StatPanel, SpawnToolbar
+│       ├── sound/SoundManager.java
+│       └── dashboard/            # Bảng sự kiện
+├── images/ …
+├── sounds/ …
+└── map/ …
 ```
 
-Ví dụ:
+### Bốn trụ cột OOP trong project
 
-```powershell
-cd D:\Wild-Life-Eco-Simulation
-```
+| Trụ cột | Ví dụ trong code |
+|--------|------------------|
+| **Đóng gói** | `hunger`, `thirst`, `isGrabbed` trong `Animal`; UI tách `StatPanel`, `SoundManager` |
+| **Kế thừa** | `Rabbit extends Herbivore extends TerrestrialAnimal extends Animal` |
+| **Đa hình** | `SurvivalStrategy.executeAction()`, `Entity.update()`, `IRenderer` Basic vs Graphic |
+| **Trừu tượng** | `Animal`, `Plant`, `Herbivore`, `Carnivore`, `SurvivalStrategy` |
 
-## 4. Chạy bằng VS Code
+Logic **chỉ dành cho thỏ** nằm trong `Rabbit` (sợ sói, ăn cỏ). Logic **chỉ dành cho sói** nằm trong `Wolf` (săn herbivore, sợ voi). `Elephant` có AI riêng (không kế thừa AI thỏ).
 
-### Cách khuyên dùng
+## Luồng game
 
-1. Mở folder repo:
-   - `File > Open Folder...`
-   - chọn thư mục repo bạn vừa clone về
-2. Cài extension:
-   - `Extension Pack for Java`
-3. Đảm bảo VS Code nhận đúng JDK
-4. Mở file:
-   - `src/Main.java`
-5. Chạy class `Main`
+1. **Menu** — nhạc `Backgr.wav`, PLAY → Setup (im lặng).
+2. **Setup** — tỷ lệ rừng/hồ, số lượng loài; Enter → game + `game_music.wav`.
+3. **Game** — `SimulationEngine` ~30 ms/tick; ☰ pause; 🎨 đổi Basic ↔ Graphic.
 
-### Cấu hình quan trọng
+## Cân bằng (quần thể sống lâu hơn)
 
-- Main class: `Main`
-- Working directory: root repo
-  - thư mục repo bạn vừa clone về
+Chỉnh tại `wildlife.config.SimulationBalance` (không đổi cơ chế cốt lõi):
 
-Nếu VS Code chạy sai working directory, ảnh trong `src/images` có thể không load đúng.
+| Tham số | Mặc định mới | Ghi chú |
+|---------|--------------|---------|
+| Thỏ / Sói | 35 / 4 | Ít áp lực săn hơn |
+| Cỏ | 120 | Nhiều nguồn sống cho thỏ |
+| Đói / khát | 0.008 / 0.018 | Giảm nhẹ metabolism |
+| Cỏ mọc lại | 1.5–3.2 s | Nhanh hơn khi dưới target |
+| Sói `reproductionRate` | 0.15 | Ít bầy đàn hơn |
 
-### Nếu gặp lỗi build trong VS Code
+## Điều khiển trong game
 
-Mở terminal của VS Code và chạy lại bằng PowerShell:
+| Thao tác | Hiệu ứng |
+|----------|----------|
+| Chuột trái kéo | Pan map |
+| Con lăn | Zoom |
+| Click entity | Sidebar thống kê |
+| Chuột phải (spawn mode) | Đặt mầm cây / đá |
+| ☰ | Pause, volume, về menu |
+| 🎨 | Graphic renderer (sprite) |
 
-```powershell
-Remove-Item -Recurse -Force out\classes -ErrorAction SilentlyContinue
-New-Item -ItemType Directory -Force -Path out\classes | Out-Null
-$sources = Get-ChildItem -Recurse -Filter *.java src | ForEach-Object { $_.FullName }
-javac -encoding UTF-8 -d out\classes $sources
-java -cp "out\classes;src" Main
-```
+## API Setup (getter)
 
-## 5. Chạy bằng IntelliJ IDEA
+- `getForestRatio()`, `getLakeRatio()`
+- `getRabbitCount()`, `getWolfCount()`, `getTreeCount()`
+- `getGrassCount()` (thay `getGlassCount()` — deprecated)
 
-### Import project
+## Khắc phục sự cố
 
-1. `Open`
-2. chọn folder:
-   - thư mục repo bạn vừa clone về
-3. Chọn JDK 17+
+- **Không thấy ảnh/nhạc:** kiểm tra working directory = root repo; classpath có `src`.
+- **Lỗi compile BOM:** chạy lại build; file `.java` phải UTF-8 **không** BOM.
+- **Class not found `Main`:** dùng `wildlife.Main`, không phải `Main` default package.
 
-### Tạo Run Configuration
+## Phát triển thêm
 
-- Run > Edit Configurations
-- Add new configuration: `Application`
+- Thêm loài mới: extends `Herbivore` / `Carnivore` hoặc `Animal`, đăng ký spawn trong `SimulationEngine`.
+- Chỉnh balance: một file `SimulationBalance.java`.
+- Renderer: cả hai implement `IRenderer`; có thể tách `AbstractGameRenderer` để gom toolbar/chuột/pause.
 
-Điền:
+---
 
-- Name: `Main`
-- Main class: `Main`
-- Use classpath of module: module Java chính của project
-- Working directory:
-  - thư mục repo bạn vừa clone về
-
-### Nếu IntelliJ chưa nhận source
-
-- Right click `src`
-- `Mark Directory as > Sources Root`
-
-### Nếu chạy lên nhưng thiếu ảnh
-
-Kiểm tra lại:
-
-- Working directory phải là root repo
-- chương trình đang chạy trên đúng nhánh `feature/animation`
-
-## 6. Chạy bằng Eclipse
-
-### Import project
-
-1. `File > Open Projects from File System...`
-2. chọn folder:
-   - thư mục repo bạn vừa clone về
-3. Chọn JDK đúng
-
-### Run
-
-1. Mở:
-   - `src/Main.java`
-2. Right click
-3. `Run As > Java Application`
-
-### Nếu Eclipse chạy sai thư mục
-
-Vào:
-
-- `Run Configurations...`
-
-Kiểm tra:
-
-- Main class: `Main`
-- Working directory:
-  - thư mục repo bạn vừa clone về
-
-## 7. Những thay đổi chính trên nhánh `feature/animation`
-
-Nhánh này hiện có:
-
-- animation theo trạng thái cho animal
-  - `IDLE`
-  - `WALK`
-  - `RUN`
-  - `EAT`
-  - `DRINK`
-- render sprite riêng cho:
-  - rabbit
-  - wolf
-  - elephant
-  - fish
-- hướng chạy `UP` cho:
-  - rabbit
-  - wolf
-  - elephant
-- cây theo giai đoạn:
-  - `SeedlingTree`
-  - `YoungTree`
-  - `MatureTree`
-- cây theo mùa:
-  - mùa thường: `treedryseason` / tối đa 2 quả
-  - mùa sinh sản: `treerainseason` / tối đa 3 quả
-- AI animal bớt lao biên map:
-  - có edge recovery
-  - strategy có ghi nhớ hướng xấu ngắn hạn
-
-## 8. Các class quan trọng
-
-### Animation / Render
-
-- `src/UIandRender/Card/AnimalSpriteRenderer.java`
-- `src/UIandRender/Card/PlantSpriteRenderer.java`
-- `src/UIandRender/Card/AbstractSpriteSheetRenderer.java`
-- `src/UIandRender/Card/GraphicRenderer.java`
-
-### AI / Movement
-
-- `src/Entity/Animal/Animal.java`
-- `src/SurvivalStrategy/PassiveStrategy.java`
-- `src/SurvivalStrategy/FindFoodStrategy.java`
-- `src/SurvivalStrategy/FindWaterStrategy.java`
-
-### Plant growth
-
-- `src/Entity/Plant/SeedlingTree.java`
-- `src/Entity/Plant/YoungTree.java`
-- `src/Entity/Plant/Tree.java`
-
-## 9. Lỗi hay gặp
-
-### Clone về chạy lỗi dù trên máy khác chạy được
-
-Nguyên nhân hay gặp nhất:
-
-- đang ở nhánh `main`, không phải `feature/animation`
-
-Kiểm tra:
-
-```powershell
-git branch --show-current
-```
-
-### Chạy được nhưng không thấy ảnh
-
-Nguyên nhân thường là:
-
-- working directory không phải root repo
-
-### IDE báo lỗi nhưng PowerShell build được
-
-Nguyên nhân thường là:
-
-- cache IDE cũ
-- chưa refresh project
-- output cũ đang lẫn với class mới
-
-Khi đó hãy build lại bằng PowerShell trước.
-
-## 10. Gợi ý cho thành viên khác
-
-Khi thêm animation mới:
-
-1. ưu tiên thêm ở `AnimalSpriteRenderer` hoặc `PlantSpriteRenderer`
-2. giữ working directory ở root repo khi test
-3. nếu thêm asset mới, đặt vào `src/images`
-4. nếu sprite theo hướng mới như `DOWN`, nên gắn qua hướng render thay vì sửa logic AI
-
+Dự án học thuật — mô phỏng sinh thái đơn giản, không phải mô hình khoa học đầy đủ.
