@@ -33,7 +33,7 @@ public class Rabbit extends Herbivore {
         hunger = 100;
         size = 15;
         color = Color.WHITE;
-        reproductionRate = 0.6;
+        reproductionRate = 0.75;
         vision = 120;
         setCurrentStrategy(new PassiveStrategy());
     }
