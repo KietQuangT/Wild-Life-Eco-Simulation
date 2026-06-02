@@ -20,7 +20,7 @@ import UIandRenderer.Sounds.SoundManager;
 
 public class Main {
 	
-    private JFrame frame;
+	private JFrame frame;
     private JPanel cardPanel;
     private CardLayout cardLayout;
 
@@ -93,6 +93,7 @@ public class Main {
         
         basicRenderer.setOnReturnToMenu(onReturnToMenu);
         graphicRenderer.setOnReturnToMenu(onReturnToMenu);
+        graphicRenderer.setBasicRenderer(basicRenderer);
 
         // ==========================================
         // SỰ KIỆN ĐỔI GIAO DIỆN KHI BẤM NÚT 🎨
@@ -170,4 +171,6 @@ public class Main {
     	SoundManager.playMusic("Backgr.wav");
         SwingUtilities.invokeLater(() -> new Main(1280, 720));
     }
+    
+    
 }

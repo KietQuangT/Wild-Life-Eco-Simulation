@@ -3,20 +3,19 @@ package UIandRenderer.Sounds;
 import javax.sound.sampled.*;
 import java.io.BufferedInputStream;
 import java.io.InputStream;
-import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList; // THÊM IMPORT NÀY
 
 public class SoundManager {
     private static Clip backgroundClip;
     private static String currentPlayingFile = "";
-    private static float volumeLevel = 0.0f; // Mặc định 50%
+    private static float volumeLevel = 0.5f;
     
-    // Danh sách theo dõi tất cả hiệu ứng âm thanh đang phát để có thể tắt ngay lập tức khi Pause
-    private static List<Clip> activeClickSounds = new ArrayList<>();
+    // ĐỔI THÀNH CopyOnWriteArrayList để bất tử trước lỗi đa luồng
+    private static List<Clip> activeClickSounds = new CopyOnWriteArrayList<>();
 
     public static float getCurrentVolume() { return volumeLevel; }
 
-    // Chỉnh âm lượng cho nhạc nền
     public static void setVolume(float volume) {
         volumeLevel = volume;
         if (backgroundClip != null && backgroundClip.isOpen()) {
@@ -30,91 +29,76 @@ public class SoundManager {
         }
     }
 
-    // Phát nhạc nền (Lặp lại liên tục)
     public static void playMusic(String soundFileName) {
         if (soundFileName.equals(currentPlayingFile) && backgroundClip != null && backgroundClip.isRunning()) {
             return;
         }
-
         try {
             if (backgroundClip != null) {
                 backgroundClip.stop();
                 backgroundClip.close();
             }
-            
             InputStream audioSrc = SoundManager.class.getResourceAsStream("/sounds/" + soundFileName);
             if (audioSrc == null) return;
             
-            InputStream bufferedIn = new BufferedInputStream(audioSrc);
-            AudioInputStream audioStream = AudioSystem.getAudioInputStream(bufferedIn);
-            
             backgroundClip = AudioSystem.getClip();
-            backgroundClip.open(audioStream);
-            
+            backgroundClip.open(AudioSystem.getAudioInputStream(new BufferedInputStream(audioSrc)));
             setVolume(volumeLevel); 
             backgroundClip.loop(Clip.LOOP_CONTINUOUSLY);
             backgroundClip.start();
-            
             currentPlayingFile = soundFileName;
         } catch (Exception e) {
             System.err.println("Lỗi nhạc nền: " + e.getMessage());
         }
     }
 
-    // Tạm dừng mọi âm thanh (nhạc + hiệu ứng)
     public static void pauseAll() {
         if (backgroundClip != null && backgroundClip.isRunning()) {
             backgroundClip.stop();
         }
+        // Giờ có thể lặp thoải mái không lo crash nữa
         for (Clip clip : activeClickSounds) {
             if (clip.isRunning()) clip.stop();
         }
     }
 
-    // Tiếp tục mọi âm thanh sau khi Pause
     public static void resumeAll() {
-        // 1. Phục hồi nhạc nền
-        if (backgroundClip != null) {
-            // Kiểm tra nếu nó chưa đóng và không chạy
-            if (!backgroundClip.isRunning()) {
-                backgroundClip.start(); 
-                // Nếu vẫn không chạy, kiểm tra xem nó có bị lỗi frame không
+        try {
+            if (backgroundClip != null) {
                 if (!backgroundClip.isRunning()) {
-                    System.out.println("Cố gắng khởi động lại Clip...");
-                    backgroundClip.flush(); // Làm sạch bộ đệm âm thanh
-                    backgroundClip.start();
+                    // 1. KIỂM TRA BẢO HIỂM: Nếu nhạc bị kẹt ở cuối file, ép nó về đầu file (0)
+                    if (backgroundClip.getFramePosition() >= backgroundClip.getFrameLength()) {
+                        backgroundClip.setFramePosition(0);
+                    }
+                    
+                    // 2. THAY ĐỔI QUAN TRỌNG: Dùng .loop() thay vì .start() 
+                    // Lệnh này giúp vừa chạy tiếp tại vị trí cũ, vừa giữ trạng thái lặp vô hạn
+                    backgroundClip.loop(Clip.LOOP_CONTINUOUSLY);
+                    
+                    // 3. Dự phòng nếu hệ thống âm thanh bị nghẽn (đối với một số dòng máy)
+                    if (!backgroundClip.isRunning()) {
+                        backgroundClip.flush();
+                        backgroundClip.loop(Clip.LOOP_CONTINUOUSLY);
+                    }
                 }
+            } else if (!currentPlayingFile.isEmpty()) {
+                // Nếu clip bị giải phóng nhầm ở đâu đó, nạp lại từ đầu
+                playMusic(currentPlayingFile);
             }
-        } else if (!currentPlayingFile.isEmpty()) {
-            // Nếu backgroundClip đã bị mất (null), nạp lại file
-            playMusic(currentPlayingFile);
-        }
-
-        // 2. Phục hồi các hiệu ứng đang chạy
-        for (Clip clip : activeClickSounds) {
-            if (!clip.isRunning()) {
-                clip.start();
-            }
-        }
-    
-        // 2. Tiếp tục các tiếng hiệu ứng
-        for (Clip clip : activeClickSounds) {
-            if (!clip.isRunning()) {
-                clip.start();
-            }
+        } catch (Exception e) {
+            System.err.println("Lỗi khi tiếp tục nhạc nền: " + e.getMessage());
         }
     }
 
-    // Dừng và đóng nhạc nền
     public static void stopMusic() {
         if (backgroundClip != null) {
             backgroundClip.stop();
             backgroundClip.close();
+            backgroundClip = null; // Giải phóng hẳn bộ nhớ
             currentPlayingFile = "";
         }
     }
     
-    // Phát hiệu ứng âm thanh 1 lần (Click, sột soạt, nhiễu...)
     public static void playClickSound(String soundFileName) {
         try {
             InputStream audioSrc = SoundManager.class.getResourceAsStream("/sounds/" + soundFileName);
@@ -123,19 +107,16 @@ public class SoundManager {
             Clip clickClip = AudioSystem.getClip();
             clickClip.open(AudioSystem.getAudioInputStream(new BufferedInputStream(audioSrc)));
             
-            // Thêm vào danh sách để quản lý (tắt khi pause)
             activeClickSounds.add(clickClip);
-            
             clickClip.addLineListener(event -> {
                 if (event.getType() == LineEvent.Type.STOP) {
-                    activeClickSounds.remove(clickClip); // Tự xóa khỏi danh sách khi phát xong
-                    clickClip.close(); // Giải phóng RAM
+                    activeClickSounds.remove(clickClip);
+                    clickClip.close();
                 }
             });
-            
             clickClip.start();
         } catch (Exception e) {
-            System.err.println("Lỗi âm thanh click: " + e.getMessage());
+            System.err.println("Lỗi click sound: " + e.getMessage());
         }
     }
 }

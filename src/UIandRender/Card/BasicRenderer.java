@@ -496,66 +496,77 @@ public class BasicRenderer extends JPanel implements IRenderer {
         repaint();
     }
 
-    private void showPauseMenu() {
-    	SoundManager.pauseAll(); // Tắt sạch nhạc và tiếng hiệu ứng
-        if (onPause != null) onPause.run();
-        Window parentWindow = SwingUtilities.getWindowAncestor(this);
-        JDialog pauseDialog = new JDialog(parentWindow, "Options", Dialog.ModalityType.APPLICATION_MODAL);
-        pauseDialog.setUndecorated(true);
-        pauseDialog.setSize(300, 250);
-        pauseDialog.setLocationRelativeTo(this);
+    public void showPauseMenu() {
+        try {
+            SoundManager.pauseAll(); 
+            if (onPause != null) onPause.run();
+            
+            Window parentWindow = SwingUtilities.getWindowAncestor(this);
+            JDialog pauseDialog = new JDialog(parentWindow, "Options", Dialog.ModalityType.APPLICATION_MODAL);
+            pauseDialog.setUndecorated(true);
+            pauseDialog.setSize(300, 250);
+            pauseDialog.setLocationRelativeTo(this);
 
-        JPanel bg = new JPanel(new GridBagLayout());
-        bg.setBackground(new Color(40, 44, 52));
-        bg.setBorder(BorderFactory.createLineBorder(new Color(200, 200, 200), 2));
-        
-        GridBagConstraints gbc = new GridBagConstraints();
-        gbc.insets = new Insets(10, 20, 10, 20);
-        gbc.gridx = 0; gbc.fill = GridBagConstraints.HORIZONTAL;
+            JPanel bg = new JPanel(new GridBagLayout());
+            bg.setBackground(new Color(40, 44, 52));
+            bg.setBorder(BorderFactory.createLineBorder(new Color(200, 200, 200), 2));
+            
+            GridBagConstraints gbc = new GridBagConstraints();
+            gbc.insets = new Insets(8, 20, 8, 20);
+            gbc.gridx = 0; 
+            gbc.fill = GridBagConstraints.HORIZONTAL;
 
-        JLabel title = new JLabel("GAME PAUSED", SwingConstants.CENTER);
-        title.setFont(new Font("Arial", Font.BOLD, 24));
-        title.setForeground(Color.WHITE);
-        gbc.gridy = 0; bg.add(title, gbc);
-        
-     // Thêm Volume Label
-        JLabel volLabel = new JLabel("Volume");
-        volLabel.setForeground(Color.WHITE);
-        gbc.gridy = 3; bg.add(volLabel, gbc);
+            // Title
+            JLabel title = new JLabel("GAME PAUSED", SwingConstants.CENTER);
+            title.setFont(new Font("Arial", Font.BOLD, 24));
+            title.setForeground(Color.WHITE);
+            gbc.gridy = 0; bg.add(title, gbc);
 
-        // Thêm Volume Slider
-        JSlider volumeSlider = new JSlider(0, 100, (int)(UIandRenderer.Sounds.SoundManager.getCurrentVolume() * 100));
-        volumeSlider.setBackground(new Color(40, 44, 52));
-        volumeSlider.addChangeListener(e -> {
-            float vol = volumeSlider.getValue() / 100.0f;
-            UIandRenderer.Sounds.SoundManager.setVolume(vol);
-        });
-        gbc.gridy = 4; bg.add(volumeSlider, gbc);
+            // Nút Continue
+            continueButton = new JButton("Continue");
+            styleButton(continueButton, new Color(76, 175, 80));
+            gbc.gridy = 1; bg.add(continueButton, gbc);
 
-        continueButton = new JButton("Continue");
-        styleButton(continueButton, new Color(76, 175, 80));
-        gbc.gridy = 1; bg.add(continueButton, gbc);
-        
-        continueButton.addActionListener(e -> { 
-            pauseDialog.dispose(); 
-            SoundManager.resumeAll(); // Bật lại nhạc và hiệu ứng
-            if (onResume != null) onResume.run();});
+            // Nút Return to Menu
+            returnButton = new JButton("Return to Menu");
+            styleButton(returnButton, new Color(244, 67, 54));
+            gbc.gridy = 2; bg.add(returnButton, gbc);
+            
+            // Volume Label
+            JLabel volLabel = new JLabel("Volume", SwingConstants.CENTER);
+            volLabel.setForeground(Color.WHITE);
+            gbc.gridy = 3; bg.add(volLabel, gbc);
 
+            // Volume Slider
+            JSlider volumeSlider = new JSlider(0, 100, (int)(SoundManager.getCurrentVolume() * 100));
+            volumeSlider.setBackground(new Color(40, 44, 52));
+            volumeSlider.addChangeListener(e -> {
+                float vol = volumeSlider.getValue() / 100.0f;
+                SoundManager.setVolume(vol);
+            });
+            gbc.gridy = 4; bg.add(volumeSlider, gbc);
 
-        returnButton = new JButton("Return to Menu");
-        styleButton(returnButton, new Color(244, 67, 54));
-        gbc.gridy = 2; bg.add(returnButton, gbc);
+            // Đăng ký sự kiện
+            continueButton.addActionListener(e -> { 
+                pauseDialog.dispose(); 
+                SoundManager.resumeAll(); 
+                if (onResume != null) onResume.run(); 
+            });
 
-        continueButton.addActionListener(e -> { pauseDialog.dispose(); if (onResume != null) onResume.run(); });
-        returnButton.addActionListener(e -> { pauseDialog.dispose(); SoundManager.playMusic("Backgr.wav"); if (onReturnToMenu != null) onReturnToMenu.run(); });
+            returnButton.addActionListener(e -> { 
+                pauseDialog.dispose(); 
+                SoundManager.stopMusic(); 
+                SoundManager.playMusic("Backgr.wav"); 
+                if (onReturnToMenu != null) onReturnToMenu.run(); 
+            });
 
-        pauseDialog.setContentPane(bg);
-        pauseDialog.setVisible(true);
-        
-        continueButton.addActionListener(e -> { 
-            pauseDialog.dispose(); 
-            SoundManager.resumeAll(); // Bật lại nhạc và hiệu ứng
-            if (onResume != null) onResume.run();});
+            pauseDialog.setContentPane(bg);
+            pauseDialog.setVisible(true); 
+
+        } catch (Exception e) {
+            System.err.println("Lỗi nghiêm trọng khi hiển thị Pause Menu: " + e.getMessage());
+            e.printStackTrace();
+        }
     }
 
     private void styleButton(JButton btn, Color bg) {
