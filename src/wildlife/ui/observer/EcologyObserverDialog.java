@@ -155,7 +155,7 @@ public class EcologyObserverDialog extends JDialog {
         }
     }
 
- // --- Bieu do so con song theo phut ---
+ // --- Bieu do so con song theo phut (PHIÊN BẢN CÓ TƯƠNG TÁC TẮT/BẬT) ---
     static class PopulationChartPanel extends JPanel {
         private List<PopulationSnapshot> data = List.of();
         private static final Map<String, Color> COLORS = Map.of(
@@ -163,6 +163,49 @@ public class EcologyObserverDialog extends JDialog {
                 "Wolf", new Color(220, 80, 80),
                 "Elephant", new Color(160, 160, 160),
                 "Fish", new Color(80, 160, 255));
+
+        // Lưu trạng thái bật/tắt của từng loài
+        private final Map<String, Boolean> visibleSpecies = new java.util.HashMap<>();
+        // Lưu vùng click chuột của từng chú thích
+        private final Map<String, java.awt.Rectangle> legendBounds = new java.util.HashMap<>();
+
+        public PopulationChartPanel() {
+            // Mặc định bật hiển thị tất cả
+            for (String sp : EcologyStats.TRACKED_SPECIES) {
+                visibleSpecies.put(sp, true);
+            }
+
+            // Xử lý sự kiện Click chuột để Tắt/Bật
+            addMouseListener(new java.awt.event.MouseAdapter() {
+                @Override
+                public void mouseClicked(java.awt.event.MouseEvent e) {
+                    for (Map.Entry<String, java.awt.Rectangle> entry : legendBounds.entrySet()) {
+                        if (entry.getValue().contains(e.getPoint())) {
+                            String sp = entry.getKey();
+                            visibleSpecies.put(sp, !visibleSpecies.get(sp)); // Đảo trạng thái
+                            repaint(); // Vẽ lại biểu đồ
+                            break;
+                        }
+                    }
+                }
+            });
+
+            // Đổi con trỏ chuột thành hình bàn tay khi di chuột vào chú thích
+            addMouseMotionListener(new java.awt.event.MouseMotionAdapter() {
+                @Override
+                public void mouseMoved(java.awt.event.MouseEvent e) {
+                    boolean hover = false;
+                    for (java.awt.Rectangle rect : legendBounds.values()) {
+                        if (rect.contains(e.getPoint())) {
+                            hover = true;
+                            break;
+                        }
+                    }
+                    setCursor(hover ? java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.HAND_CURSOR)
+                                    : java.awt.Cursor.getDefaultCursor());
+                }
+            });
+        }
 
         void setData(List<PopulationSnapshot> snapshots) {
             this.data = snapshots != null ? snapshots : List.of();
@@ -176,107 +219,108 @@ public class EcologyObserverDialog extends JDialog {
             int w = getWidth();
             int h = getHeight();
             
-            // Tăng không gian lề để không bị đè chữ
             int padL = 48; 
             int padR = 20;
             int padT = 36;
-            int padB = 65; // Đã tăng từ 40 lên 65
+            int padB = 65;
 
             g2.setColor(new Color(28, 32, 40));
             g2.fillRect(0, 0, w, h);
 
             g2.setColor(Color.LIGHT_GRAY);
             g2.setFont(new Font("Arial", Font.BOLD, 14));
-            g2.drawString("Số lượng (nét liền = sống, nét đứt = tổng chết lũy kế)", padL, 22);
+            g2.drawString("Số lượng (CLICK vào tên loài ở dưới để Bật/Tắt)", padL, 22);
 
             if (data == null || data.isEmpty()) {
                 g2.drawString("Chưa có dữ liệu — chơi thêm để ghi nhận...", padL, h / 2);
                 return;
             }
 
+            // 1. CHỈ TÍNH TOÁN TRỤC Y CHO NHỮNG LOÀI ĐANG ĐƯỢC BẬT HIỂN THỊ
             int maxY = 1;
             int minX = data.get(0).gameMinute();
             int maxX = data.get(data.size() - 1).gameMinute();
             for (PopulationSnapshot snap : data) {
-                for (int v : snap.aliveCounts().values()) {
-                    maxY = Math.max(maxY, v);
-                }
-                for (int v : snap.cumulativeDeaths().values()) {
-                    maxY = Math.max(maxY, v);
+                for (String sp : EcologyStats.TRACKED_SPECIES) {
+                    if (!visibleSpecies.get(sp)) continue; // Bỏ qua loài đang tắt
+                    maxY = Math.max(maxY, snap.aliveCounts().getOrDefault(sp, 0));
+                    maxY = Math.max(maxY, snap.cumulativeDeaths().getOrDefault(sp, 0));
                 }
             }
-            if (maxX == minX) {
-                maxX = minX + 1;
-            }
+            if (maxX == minX) maxX = minX + 1;
 
             int chartW = w - padL - padR;
             int chartH = h - padT - padB;
 
-            // --- 1. VẼ LƯỚI NGANG (GRID) VÀ SỐ TRỤC Y ---
+            // 2. VẼ LƯỚI NGANG (GRID)
             g2.setFont(new Font("Arial", Font.PLAIN, 11));
             for (int i = 0; i <= 4; i++) {
                 int yLine = padT + chartH - (i * chartH / 4);
                 int val = i * maxY / 4;
-                
-                // Vẽ vạch kẻ ngang mờ (bỏ vạch trên cùng và dưới cùng)
                 if (i > 0 && i < 4) {
                     g2.setColor(new Color(60, 65, 75));
                     g2.drawLine(padL, yLine, padL + chartW, yLine);
                 }
-                
-                // Ghi chỉ số y-axis
                 g2.setColor(new Color(140, 145, 155));
                 String yLabel = String.valueOf(val);
                 int labelW = g2.getFontMetrics().stringWidth(yLabel);
                 g2.drawString(yLabel, padL - labelW - 8, yLine + 4); 
             }
 
-            // Vẽ khung bọc ngoài
             g2.setColor(new Color(70, 75, 85));
             g2.drawRect(padL, padT, chartW, chartH);
 
-            // --- 2. VẼ DATA LINE ---
+            // 3. VẼ ĐƯỜNG BIỂU ĐỒ (Chỉ vẽ con nào đang BẬT)
             for (String species : EcologyStats.TRACKED_SPECIES) {
+                if (!visibleSpecies.get(species)) continue; // Nếu tắt thì không vẽ line
+
                 Color c = COLORS.getOrDefault(species, Color.WHITE);
                 
-                // Vẽ nét đứt (chết) trước cho chìm xuống dưới
-                g2.setColor(new Color(c.getRed(), c.getGreen(), c.getBlue(), 120)); // Làm mờ đi
+                // Vẽ nét đứt (chết)
+                g2.setColor(new Color(c.getRed(), c.getGreen(), c.getBlue(), 120)); 
                 g2.setStroke(new java.awt.BasicStroke(1.5f, java.awt.BasicStroke.CAP_ROUND,
                         java.awt.BasicStroke.JOIN_ROUND, 0, new float[] { 5, 5 }, 0));
                 drawSeries(g2, data, species, false, minX, maxX, maxY, padL, padT, chartW, chartH, c);
                 
-                // Vẽ nét liền (sống) sau đè lên cho nổi bật
+                // Vẽ nét liền (sống)
                 g2.setColor(c);
-                g2.setStroke(new java.awt.BasicStroke(2.2f)); // Vẽ nét đậm hơn xíu
+                g2.setStroke(new java.awt.BasicStroke(2.5f)); // Nét đậm hơn chút
                 drawSeries(g2, data, species, true, minX, maxX, maxY, padL, padT, chartW, chartH, c);
             }
 
-            // --- 3. VẼ CHỈ SỐ TRỤC X ---
             g2.setColor(new Color(140, 145, 155));
             String textMinX = minX + "p";
             String textMaxX = maxX + "p";
             g2.drawString(textMinX, padL, padT + chartH + 18);
             g2.drawString(textMaxX, padL + chartW - g2.getFontMetrics().stringWidth(textMaxX), padT + chartH + 18);
 
-            // --- 4. VẼ CHÚ THÍCH KÈM THEO THỐNG KÊ CHI TIẾT ---
-            int legendY = padT + chartH + 38; // Đẩy hẳn xuống dưới cho thoáng
+            // 4. VẼ CHÚ THÍCH CÓ NÚT BẤM
+            int legendY = padT + chartH + 38;
             int lx = padL;
             PopulationSnapshot lastSnap = data.get(data.size() - 1);
+            legendBounds.clear(); // Reset hitbox
             
             for (String species : EcologyStats.TRACKED_SPECIES) {
+                boolean isVis = visibleSpecies.get(species);
                 int alive = lastSnap.aliveCounts().getOrDefault(species, 0);
                 int dead = lastSnap.cumulativeDeaths().getOrDefault(species, 0);
 
-                g2.setColor(COLORS.getOrDefault(species, Color.WHITE));
+                Color baseColor = COLORS.getOrDefault(species, Color.WHITE);
+                // Nếu bị tắt, làm mờ màu đi để ngầm hiểu là đang ẩn
+                g2.setColor(isVis ? baseColor : new Color(80, 85, 95));
                 g2.fillRect(lx, legendY, 12, 12);
-                g2.setColor(Color.WHITE);
-                g2.setFont(new Font("Arial", Font.BOLD, 12));
                 
-                // Ghi Tên và con số trực tiếp: "S: Sống | C: Chết"
+                g2.setColor(isVis ? Color.WHITE : new Color(120, 125, 135));
+                g2.setFont(new Font("Arial", isVis ? Font.BOLD : Font.PLAIN, 12));
+                
                 String legendText = String.format("%s (S:%d | C:%d)", species, alive, dead);
                 g2.drawString(legendText, lx + 18, legendY + 11);
                 
-                lx += 150; // Dãn cách chữ để không bị đè
+                // Lưu lại vùng hitbox để click chuột
+                int textW = g2.getFontMetrics().stringWidth(legendText);
+                legendBounds.put(species, new java.awt.Rectangle(lx, legendY - 2, textW + 20, 16));
+                
+                lx += 150; 
             }
         }
 
@@ -289,8 +333,8 @@ public class EcologyObserverDialog extends JDialog {
                 int count = aliveSeries
                         ? snap.aliveCounts().getOrDefault(species, 0)
                         : snap.cumulativeDeaths().getOrDefault(species, 0);
-                int px = padL + (int) ((snap.gameMinute() - minX) * (long) chartW / (maxX - minX));
-                int py = padT + chartH - (int) (count * (long) chartH / Math.max(maxY, 1)); // Tránh lỗi chia 0
+                int px = padL + (int) ((snap.gameMinute() - minX) * (long) chartW / (Math.max(maxX - minX, 1)));
+                int py = padT + chartH - (int) (count * (long) chartH / Math.max(maxY, 1)); 
                 if (prevPx >= 0) {
                     g2.drawLine(prevPx, prevPy, px, py);
                 }
