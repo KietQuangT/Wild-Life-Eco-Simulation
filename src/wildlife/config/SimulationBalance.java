@@ -10,7 +10,7 @@ public final class SimulationBalance {
     // --- Setup defaults ---
     public static final int DEFAULT_FOREST_PERCENT = 40;
     public static final int DEFAULT_LAKE_PERCENT = 20;
-    public static final int DEFAULT_RABBITS = 35;
+    public static final int DEFAULT_RABBITS = 30;
     public static final int DEFAULT_WOLVES = 5;
     public static final int DEFAULT_TREES = 28;
     public static final int DEFAULT_GRASS = 100;

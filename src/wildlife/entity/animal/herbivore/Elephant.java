@@ -22,7 +22,7 @@ public class Elephant extends Herbivore {
         this.hunger = 100;
         this.thirst = 100;
         this.size = 45;
-        this.reproductionRate=0.12;
+        this.reproductionRate=0.1;
         this.color = new Color(105, 105, 105); // Xám đậm
         this.buffForest = 0.9;  
         this.setCurrentStrategy(new PassiveStrategy());
