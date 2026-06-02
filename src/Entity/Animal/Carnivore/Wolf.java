@@ -89,7 +89,6 @@ public class Wolf extends Carnivore{
             env.spawnEntity(baby);
             // sói đẻ con
             onBirth(baby);
-            SoundManager.playClickSound("Wolf.wav");
         }
     }
 }

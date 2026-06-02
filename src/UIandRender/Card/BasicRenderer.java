@@ -497,6 +497,7 @@ public class BasicRenderer extends JPanel implements IRenderer {
     }
 
     private void showPauseMenu() {
+    	SoundManager.pauseAll(); // Tắt sạch nhạc và tiếng hiệu ứng
         if (onPause != null) onPause.run();
         Window parentWindow = SwingUtilities.getWindowAncestor(this);
         JDialog pauseDialog = new JDialog(parentWindow, "Options", Dialog.ModalityType.APPLICATION_MODAL);
@@ -534,6 +535,12 @@ public class BasicRenderer extends JPanel implements IRenderer {
         continueButton = new JButton("Continue");
         styleButton(continueButton, new Color(76, 175, 80));
         gbc.gridy = 1; bg.add(continueButton, gbc);
+        
+        continueButton.addActionListener(e -> { 
+            pauseDialog.dispose(); 
+            SoundManager.resumeAll(); // Bật lại nhạc và hiệu ứng
+            if (onResume != null) onResume.run();});
+
 
         returnButton = new JButton("Return to Menu");
         styleButton(returnButton, new Color(244, 67, 54));
@@ -544,6 +551,11 @@ public class BasicRenderer extends JPanel implements IRenderer {
 
         pauseDialog.setContentPane(bg);
         pauseDialog.setVisible(true);
+        
+        continueButton.addActionListener(e -> { 
+            pauseDialog.dispose(); 
+            SoundManager.resumeAll(); // Bật lại nhạc và hiệu ứng
+            if (onResume != null) onResume.run();});
     }
 
     private void styleButton(JButton btn, Color bg) {

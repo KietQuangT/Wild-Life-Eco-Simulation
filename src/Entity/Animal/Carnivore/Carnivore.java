@@ -179,7 +179,6 @@ public abstract class Carnivore extends Animal {
     public boolean canEat(Entity food) {
         if (food instanceof Herbivore && !(food instanceof Elephant)) {
             Herbivore prey = (Herbivore) food;
-            SoundManager.playClickSound("Wolf.wav");
             // Chỉ ăn nếu con mồi chưa bị con sói khác tóm
             return !prey.isGrabbed(); 
         }

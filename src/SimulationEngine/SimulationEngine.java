@@ -74,7 +74,9 @@ public class SimulationEngine {
                 }
 
                 list.removeIf(e -> !e.isAlive());
-                triggerRandomly();
+                triggerRandomlynhieu();
+                triggerRandomlywolf();
+                triggerRandomlyElephant();
 
              // ==========================================
                 // LOGIC CỎ MỌC TỪ TỪ (RANDOM 5 - 8 GIÂY)
@@ -248,14 +250,34 @@ public class SimulationEngine {
     public Environment getEnvironment() {
         return env;
     }
-    private void triggerRandomly() {
+    private void triggerRandomlynhieu() {
         if (timer > 0) {
             timer--;
         } else {
             SoundManager.playClickSound("nhieu.wav");
 
-            // Tự reset thời gian ngẫu nhiên 3s - 8s (180 - 480 frames)
+            // Tự reset thời gian ngẫu nhiên
             timer = 480 + (int)(Math.random() * 750);
+        }
+    }
+    private void triggerRandomlywolf() {
+        if (timer > 0) {
+            timer--;
+        } else {
+            SoundManager.playClickSound("wolf.wav");
+
+            // Tự reset thời gian ngẫu nhiên
+            timer = 380 + (int)(Math.random() * 700);
+        }
+    }
+    private void triggerRandomlyElephant() {
+        if (timer > 0) {
+            timer--;
+        } else {
+            SoundManager.playClickSound("elephant.wav");
+
+            // Tự reset thời gian ngẫu nhiên
+            timer = 470 + (int)(Math.random() * 760);
         }
     }
 }

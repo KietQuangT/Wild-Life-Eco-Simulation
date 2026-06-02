@@ -19,6 +19,7 @@ public class Menu extends JPanel {
     private JButton exitButton;
     private BufferedImage backgroundImage;
     private JPanel volumeContainer; // Container cho thanh volume
+    private BufferedImage volumeBgImage; 
 
     // ── Màu pixel art lấy thẳng từ ảnh mẫu ──────────────────────────────
     private static final Color TEXT_FILL    = new Color(204, 119,  45);  // cam nâu ấm
@@ -40,6 +41,13 @@ public class Menu extends JPanel {
             backgroundImage = ImageIO.read(getClass().getResource("/images/menu_bg.png"));
         } catch (Exception e) {
             System.err.println("Lỗi: Không tìm thấy /images/menu_bg.png");
+        }
+        
+        try {
+            // Nhớ đổi đuôi .jpg hoặc .png cho đúng với file bạn lưu nhé
+            volumeBgImage = ImageIO.read(getClass().getResource("/images/volume.png"));
+        } catch (Exception e) {
+            System.err.println("Lỗi: Không tìm thấy /images/volume.png");
         }
 
         // Tạo nút
@@ -66,22 +74,31 @@ public class Menu extends JPanel {
         volumeContainer.setOpaque(false);
         
         JSlider volumeSlider = new JSlider(0, 100, (int)(SoundManager.getCurrentVolume() * 100));
-        volumeSlider.setOpaque(false);
+        volumeSlider.setOpaque(false); // Làm trong suốt slider để nhìn thấy nền bên dưới
         volumeSlider.addChangeListener(e -> SoundManager.setVolume(volumeSlider.getValue() / 100.0f));
 
+        // 3. SỬA LẠI CÁCH VẼ PANEL NỀN
         JPanel borderPanel = new JPanel() {
             @Override protected void paintComponent(Graphics g) {
-                Graphics2D g2 = (Graphics2D) g;
-                g2.setColor(BTN_OUTER); g2.fillRect(0, 0, getWidth(), getHeight());
-                g2.setColor(BTN_FACE); g2.fillRect(2, 2, getWidth() - 4, getHeight() - 4);
+                super.paintComponent(g);
+                if (volumeBgImage != null) {
+                    // Nếu load được ảnh -> vẽ ảnh ép theo kích thước của thanh volume
+                    g.drawImage(volumeBgImage, 0, 0, getWidth(), getHeight(), null);
+                } else {
+                    // Nếu lỗi không load được ảnh -> vẽ nền pixel cũ để backup
+                    Graphics2D g2 = (Graphics2D) g;
+                    g2.setColor(BTN_OUTER); g2.fillRect(0, 0, getWidth(), getHeight());
+                    g2.setColor(BTN_FACE); g2.fillRect(2, 2, getWidth() - 4, getHeight() - 4);
+                }
             }
         };
+        borderPanel.setOpaque(false); 
         
-        volumeContainer.add(volumeSlider);
-        volumeContainer.add(borderPanel);
+        volumeContainer.add(volumeSlider); // Thứ tự add rất quan trọng
+        volumeContainer.add(borderPanel);  // Slider add trước sẽ nổi lên trên borderPanel
         add(volumeContainer);
-    }
-
+    };
+        
     private void layoutButtons() {
         int W = getWidth();
         int H = getHeight();
