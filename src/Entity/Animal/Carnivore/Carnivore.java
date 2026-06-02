@@ -108,7 +108,7 @@ public abstract class Carnivore extends Animal {
      // ==========================================
         // 3. TRẠNG THÁI NGUY KỊCH (TUNNEL VISION)
         // ==========================================
-        if (this.hunger < 15 || this.thirst < 15) {
+        if (this.hunger <= 20 || this.thirst < 20) {
             this.setDrinking(false);
             this.scaredCooldown = 0; 
             

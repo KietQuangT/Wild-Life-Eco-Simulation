@@ -94,7 +94,7 @@ public abstract class Herbivore extends Animal {
      // ==========================================
         // 4. TRẠNG THÁI NGUY KỊCH (TUNNEL VISION)
         // ==========================================
-        if (this.hunger < 15 || this.thirst < 15) {
+        if (this.hunger <= 20 || this.thirst <= 20) {
             this.setDrinking(false); // Bỏ uống nước thong thả
             this.scaredCooldownTimer = 0; // Xóa luôn dư âm hoảng loạn cũ
             

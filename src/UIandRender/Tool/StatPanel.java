@@ -273,6 +273,7 @@ public class StatPanel {
                 case "FindWater": strColor = THIRST_START;             break;
                 case "Scared":    strColor = new Color(255, 200, 50);  break;
                 case "Passive":   strColor = HP_START;                 break;
+                case "Agsreessive": strColor = new Color(17,7,2006); break;
                 default:          strColor = TEXT_MAIN;                break;
             }
         }
